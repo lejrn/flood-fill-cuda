@@ -1,6 +1,6 @@
 [project]
 name = "flood-fill-cuda"
-version = "0.3.0"
+version = "0.2.0"
 description = "GPU-accelerated flood fill algorithm implementation using CUDA and Numba"
 authors = [
     {name = "TL"}
@@ -21,10 +21,7 @@ dependencies = [
 ]
 
 [tool.poetry]
-package-mode = true
-packages = [
-    { include = "flood_fill_cuda", from = "src" }
-]
+package-mode = false
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
