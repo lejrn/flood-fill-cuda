@@ -1,0 +1,1 @@
+"""Shared flood-fill semantics."""

@@ -5,7 +5,7 @@ from collections import deque
 from pathlib import Path
 import timeit
 import time
-from common.flood_fill_semantics import is_red_pixel, neighbor_offsets
+from flood_fill_cuda.common.flood_fill_semantics import is_red_pixel, neighbor_offsets
 
 # Constants
 WHITE_BG = (255, 255, 255)
