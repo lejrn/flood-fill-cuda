@@ -5,21 +5,20 @@ from collections import deque
 from pathlib import Path
 import timeit
 import time
+from common.flood_fill_semantics import is_red_pixel, neighbor_offsets
 
 # Constants
-RED_THRESHOLD = 200  # Threshold for red detection
 WHITE_BG = (255, 255, 255)
 
 def is_red(pixel):
-    r, g, b = pixel
-    return r > RED_THRESHOLD and g < 50 and b < 50
+    return is_red_pixel(pixel)
 
-def bfs_flood_fill(image, visited, start_x, start_y, new_color):
+def bfs_flood_fill(image, visited, start_x, start_y, new_color, connectivity=8):
     height, width = image.shape[:2]
     queue = deque([(start_x, start_y)])
     visited[start_x, start_y] = True
     
-    directions = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+    directions = neighbor_offsets(connectivity)
     
     while queue:
         x, y = queue.popleft()
@@ -67,19 +66,24 @@ def process_image(image_path):
     return Image.fromarray(output), blob_count
 
 
-HOME = Path.cwd()
-image_path = HOME / "images" / "input" / "input_blobs.png"
-output_path = HOME / "images" / "output" / "colored_blobs_cpu_mvp.png"
+def main():
+    home = Path.cwd()
+    image_path = home / "images" / "input" / "input_blobs.png"
+    output_path = home / "images" / "output" / "colored_blobs_cpu_mvp.png"
 
-print(f"Starting flood fill processing...")
-print(f"Input image: {image_path}")
-print(f"Output image: {output_path}")
+    print("Starting flood fill processing...")
+    print(f"Input image: {image_path}")
+    print(f"Output image: {output_path}")
 
-start_time = timeit.default_timer()
-result_img, blob_count = process_image(image_path)
-elapsed = timeit.default_timer() - start_time
-print(f"\n=== FINAL RESULTS ===")
-print(f"Detected {blob_count} blobs in {elapsed:.2f} seconds")
-print(f"Saving result to: {output_path}")
-result_img.save(output_path)
-print("Done!")
+    start_time = timeit.default_timer()
+    result_img, blob_count = process_image(image_path)
+    elapsed = timeit.default_timer() - start_time
+    print("\n=== FINAL RESULTS ===")
+    print(f"Detected {blob_count} blobs in {elapsed:.2f} seconds")
+    print(f"Saving result to: {output_path}")
+    result_img.save(output_path)
+    print("Done!")
+
+
+if __name__ == "__main__":
+    main()
