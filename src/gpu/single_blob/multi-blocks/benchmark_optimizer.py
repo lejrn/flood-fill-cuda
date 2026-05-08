@@ -12,7 +12,7 @@ from itertools import product
 from numba import cuda
 
 # Import our optimized implementation
-from kernels_fixed import run_multi_iteration_flood_fill, reset_global_queue
+from kernels_fixed import calculate_debug_warp_slots, run_multi_iteration_flood_fill, reset_global_queue
 from debug_logging import create_global_queue_arrays
 from utils import log_gpu_memory_info
 
@@ -77,9 +77,10 @@ def run_single_benchmark(img_host, start_x, start_y, width, height,
     global_queue_x, global_queue_y, global_queue_front, global_queue_rear = create_global_queue_arrays()
     
     # Debug arrays
+    warp_slots = calculate_debug_warp_slots(blocks_per_grid, threads_per_block)
     debug_block_usage = cuda.device_array(blocks_per_grid, dtype=np.int32)
     debug_thread_usage = cuda.device_array(blocks_per_grid * threads_per_block, dtype=np.int32)
-    debug_warp_usage = cuda.device_array(blocks_per_grid * 2, dtype=np.int32)
+    debug_warp_usage = cuda.device_array(warp_slots, dtype=np.int32)
     debug_pixel_count = cuda.device_array(1, dtype=np.int32)
     
     # Initialize debug arrays

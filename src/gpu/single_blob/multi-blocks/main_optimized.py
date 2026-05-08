@@ -11,7 +11,7 @@ from PIL import Image
 from numba import cuda
 
 # Import our optimized implementation
-from kernels_fixed import run_multi_iteration_flood_fill, reset_global_queue
+from kernels_fixed import calculate_debug_warp_slots, run_multi_iteration_flood_fill, reset_global_queue
 from debug_logging import create_global_queue_arrays
 from utils import log_gpu_memory_info, log_configuration_details
 
@@ -85,6 +85,7 @@ def run_optimized_large_scene():
     # GPU configuration for large scene
     blocks_per_grid = 48
     threads_per_block = 128
+    warp_slots = calculate_debug_warp_slots(blocks_per_grid, threads_per_block)
     print(f"🔧 GPU Configuration: {blocks_per_grid} blocks, {threads_per_block} threads/block")
     
     # Setup GPU arrays
@@ -99,7 +100,7 @@ def run_optimized_large_scene():
     # Debug arrays
     debug_block_usage = cuda.device_array(blocks_per_grid, dtype=np.int32)
     debug_thread_usage = cuda.device_array(blocks_per_grid * threads_per_block, dtype=np.int32)
-    debug_warp_usage = cuda.device_array(blocks_per_grid * 2, dtype=np.int32)
+    debug_warp_usage = cuda.device_array(warp_slots, dtype=np.int32)
     debug_pixel_count = cuda.device_array(1, dtype=np.int32)
     
     # Initialize debug arrays
@@ -150,7 +151,7 @@ def run_optimized_large_scene():
     print("\n📊 Large Scene Performance Analysis:")
     print(f"  🧱 Blocks Used: {blocks_used}/{blocks_per_grid} ({blocks_used/blocks_per_grid*100:.1f}%)")
     print(f"  🧵 Threads Used: {threads_used}/{blocks_per_grid*threads_per_block} ({threads_used/(blocks_per_grid*threads_per_block)*100:.1f}%)")
-    print(f"  🌊 Warps Used: {warps_used}/{blocks_per_grid*2} ({warps_used/(blocks_per_grid*2)*100:.1f}%)")
+    print(f"  🌊 Warps Used: {warps_used}/{warp_slots} ({warps_used/warp_slots*100:.1f}%)")
     print(f"  🎨 Pixels Processed: {pixels_processed:,}")
     print(f"  ⚡ Performance: {pixels_processed/(execution_time/1000):.0f} pixels/second")
     print(f"  🔄 Iterations: {iterations}")
@@ -165,7 +166,7 @@ def run_optimized_large_scene():
         'warps_used': warps_used,
         'block_utilization': blocks_used/blocks_per_grid*100,
         'thread_utilization': threads_used/(blocks_per_grid*threads_per_block)*100,
-        'warp_utilization': warps_used/(blocks_per_grid*2)*100
+        'warp_utilization': warps_used/warp_slots*100
     }
 
 def main():

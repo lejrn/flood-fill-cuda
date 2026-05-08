@@ -26,6 +26,14 @@ from utils import (
 # Initialize performance logger
 perf_logger = PerformanceLogger()
 
+
+def calculate_debug_warp_slots(blocks_per_grid, threads_per_block):
+    """Return one debug slot for each warp that a launch can create."""
+    if threads_per_block < 32:
+        return 0
+    return blocks_per_grid * (threads_per_block // 32)
+
+
 @cuda.jit
 def flood_fill_iteration(img, visited, width, height, new_color,
                         global_queue_x, global_queue_y, global_queue_front, global_queue_rear,
@@ -201,6 +209,13 @@ def run_flood_fill_kernel(img, visited, start_x, start_y, width, height, new_col
                          debug_block_usage, debug_thread_usage, debug_warp_usage, debug_pixel_count,
                          iteration_counter, global_sync_flag, max_iterations=50000):
     """
+    WARNING: experimental. Do not use as the production BFS path.
+
+    This kernel tries to coordinate multiple blocks inside one launch, but CUDA
+    has no grid-wide synchronization for regular Numba kernels. Use
+    run_multi_iteration_flood_fill instead, which gets grid-wide ordering from
+    one host-launched kernel per BFS level.
+
     Pure device-side flood fill kernel that handles the entire algorithm.
     
     Uses a coordination mechanism where all blocks work together:

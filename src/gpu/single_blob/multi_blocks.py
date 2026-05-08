@@ -9,6 +9,12 @@ from PIL import Image
 """
 Optimized GPU flood fill using global memory queue and multiple SMs.
 This implementation utilizes all 24 SMs of the RTX 4060 for maximum parallelism.
+
+WARNING: experimental. This single-kernel multi-block BFS uses block-local
+cuda.syncthreads() where the algorithm needs grid-wide ordering. Regular Numba
+CUDA kernels have no grid-wide synchronization, so use the multi-iteration
+kernel launch path in single_blob/multi-blocks/kernels_fixed.py for supported
+correctness work.
 """
 
 # Place direction arrays in constant memory (read-only) - 8 directions
