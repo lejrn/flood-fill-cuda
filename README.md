@@ -40,7 +40,7 @@ This project showcases the journey from simple to complex, sequential to paralle
 - **Algorithm**: Parallel BFS using shared memory queue
 - **Platform**: GPU (Single block, shared memory)
 - **Focus**: Intra-block parallelization and shared memory management
-- **Implementation**: `src/gpu/bfs_only.py`
+- **Implementation**: `src/gpu/single_blob/single_block.py`
 - **Memory Strategy**: Queue stored in shared memory (~48KB limit)
 - **Constraint**: Blob size limited by shared memory capacity
 - **Key Learning**: CUDA basics, shared memory, thread synchronization
@@ -59,13 +59,32 @@ This project showcases the journey from simple to complex, sequential to paralle
 
 ### Stage 5: **GPU Parallel - Multi-Blob Detection & Processing** 🏆
 **Goal**: Combine scanning for multiple blobs with parallel processing
-**Status**: ⏳ **PLANNED**
+**Status**: 🚧 **IN PROGRESS**
 
 - **Algorithm**: Parallel scanning + parallel BFS for each blob
 - **Platform**: GPU (Fully optimized)
 - **Focus**: Maximum throughput and GPU utilization
 - **Memory Strategy**: Advanced memory management and load balancing
 - **Key Learning**: Complex GPU algorithms, optimal resource utilization
+
+### CPU vs GPU Comparison Runner
+
+Use this script to generate a deterministic multi-blob image, run the CPU BFS
+reference, run the optimized GPU BFS path when CUDA is available, and save
+visual outputs plus a metrics JSON file:
+
+```bash
+poetry run python scripts/compare_cpu_gpu.py --size 512 --blobs 4 --radius 36 --output-dir images/results/cpu_gpu_comparison
+```
+
+Outputs include:
+- `input_blobs.png`: generated exact-red input blobs
+- `cpu_colored_blobs.png`: CPU BFS output with one color per object
+- `gpu_colored_blobs.png`: GPU BFS output with thread-colored variation
+- `expected_mask.png`, `cpu_visited_mask.png`, `gpu_visited_mask.png`: binary masks
+- `block_gradient_visualization.png`: block-coordinate gradient over blob pixels
+- `gpu_thread_color_visualization.png`: GPU thread color visualization from the CUDA fill
+- `comparison_metrics.json`: CPU/GPU elapsed time, pixel counts, and speedup
 
 ## Supporting Development
 
@@ -570,7 +589,13 @@ src/gpu/single_blob/multi-blocks/
 ├── kernels_fixed.py           # Optimized CUDA kernels
 ├── main_optimized.py          # Main execution script
 ├── benchmark_optimizer.py     # Parameter sweep tool
+├── debug_logging.py           # Queue allocation and debug logging
 └── utils.py                   # Configuration and utilities
+```
+
+Comparison and visualization runner:
+```python
+scripts/compare_cpu_gpu.py
 ```
 
 #### **Usage Example:**

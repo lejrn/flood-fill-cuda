@@ -14,11 +14,8 @@ class ExperimentalWarningsTest(unittest.TestCase):
         self.assertIn("WARNING: experimental", source)
         self.assertIn("no grid-wide synchronization", source)
 
-    def test_legacy_multi_blocks_warns_about_grid_sync(self):
-        source = MULTI_BLOCKS.read_text()
-
-        self.assertIn("WARNING: experimental", source)
-        self.assertIn("no grid-wide synchronization", source)
+    def test_legacy_multi_blocks_script_is_removed(self):
+        self.assertFalse(MULTI_BLOCKS.exists())
 
 
 if __name__ == "__main__":
