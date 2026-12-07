@@ -2,7 +2,7 @@
 
 Status on 2026-10-18 (section 12, GPU rendering: 2026-11-25; section
 13, the Adam narration: 2026-12-07). On
-`main` (merged from `video-v5`), folder `video/`, version 0.12.0. Two
+`main` (merged from `video-v5`), folder `video/`, version 0.12.1. Two
 cuts of the same story: the three-pane
 cut (sections 1-10, four files below) and the chain cut (section 11, a
 "But... So" chain in three acts, size, count, then tiles, 2.5D).
@@ -380,8 +380,8 @@ v1's four in `out/chain_v1/`.
 | `final_chain_iso_landscape_kokoro_paced.mp4` | 1920x1080 | 2.5D | Kokoro `am_adam`, paced | 278.4 s |
 | `share/chain_v5_iso_vertical_kokoro_small.mp4` | 1080x1920 | 2.5D | the same, phone copy (22.2 MB) | 278.4 s |
 | `share/chain_v5_iso_landscape_kokoro_small.mp4` | 1920x1080 | 2.5D | the same, phone copy (19.7 MB) | 278.4 s |
-| `final_chain_iso_gl_{vertical,landscape}_adam.mp4` | both | 2.5D | ElevenLabs "Adam", `eleven_v3`, paced (section 13) | 348.8 s |
-| `share/chain_v5_iso_gl_{vertical,landscape}_adam_small.mp4` | both | 2.5D | the same, phone copies (23 / 20 MB) | 348.8 s |
+| `final_chain_iso_gl_{vertical,landscape}_adam.mp4` | both | 2.5D | ElevenLabs "Adam", `eleven_v3`, paced (section 13) | 348.6 s |
+| `share/chain_v5_iso_gl_{vertical,landscape}_adam_small.mp4` | both | 2.5D | the same, phone copies (23 / 21 MB) | 348.6 s |
 
 ### v5: tiles, like for like (278.4 s)
 
@@ -885,10 +885,16 @@ uv run build/assemble.py --cut chain --look iso --layout vertical --voice adam \
 - `import_parts.py` checks that the parts' texts add up to the script's
   text, trims each part, brings the parts to one loudness (they are
   separate generations; the gains were within 1.4 dB) and joins them
-  with 0.15 s of silence. The word times are the voice's own, so the
-  captions sit on their words without `align.py`'s estimate.
-- Length: Adam reads slower. Paced narration 328.7 s against Kokoro's
-  258.4 s; the cut is 348.8 s (5:49), over the five minutes v4 allowed.
+  with 0.15 s of silence. The word times are the voice's own, without
+  `align.py`'s estimate, but they are contiguous: a pause belongs to the
+  word before or after it, so a sentence's first word could "start" up
+  to 0.87 s before it was heard. `snap_words` pulls each word in to the
+  speech inside its own span (and moves a short word the voice put
+  wholly inside a pause to the head of the next word). After it a
+  clause's first cue leads its speech by 0.01 s in the median and 0.10 s
+  at most, like Kokoro's (0.11 s).
+- Length: Adam reads slower. Paced narration 328.5 s against Kokoro's
+  258.4 s; the cut is 348.6 s (5:49), over the five minutes v4 allowed.
   `assemble.py` warns about it and does not fail without `--strict`.
 - One scene needed a change: `r12_pieces` fades its label dots 0.5 s
   after "label" starts, and Adam says the word in 0.41 s, which left

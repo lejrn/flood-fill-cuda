@@ -16,7 +16,11 @@ The parts' texts, joined by a space, must equal the beat's text in the
 script, and each part's words must be that part's text. Every part is
 trimmed like the other voices, brought to one loudness (the takes are
 separate generations), and joined with --join seconds of silence; the
-word times move with their part. Writes out/<out>/<beat>.wav,
+word times move with their part. The voice's word times are contiguous:
+a pause belongs to the word before or after it, so a sentence's first
+word can "start" most of a second before it is heard. Each word is
+therefore pulled in to the speech inside its own span (`snap_words`).
+Writes out/<out>/<beat>.wav,
 narration.wav, timing.json and words.json, so pace.py and
 `assemble.py --voice <out>` read it like any other narration.
 """
@@ -29,7 +33,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from align import energy
+from align import HOP, energy, quiet_mask
 from common import HERE, load_beats, script_path, trim_bounds, write_timing, write_words
 
 
@@ -38,6 +42,33 @@ def speech_rms(audio: np.ndarray, sr: int) -> float:
     e = energy(audio, sr)
     loud = e[e > e.max() * 10 ** (-30 / 20)]
     return float(np.sqrt((loud ** 2).mean())) if loud.size else 0.0
+
+
+def snap_words(rows: list, audio: np.ndarray, sr: int, min_gap: float = 0.1) -> list:
+    """Pull each word's start and end in to the speech inside its span,
+    where the span begins or ends with at least min_gap seconds of quiet."""
+    quiet = quiet_mask(audio, sr)
+    out, silent = [], []
+    for w, a, b in rows:
+        i0, i1 = int(round(a / HOP)), min(len(quiet), int(round(b / HOP)))
+        loud = np.flatnonzero(~quiet[i0:i1])
+        if loud.size:
+            first, last = (i0 + loud[0]) * HOP, (i0 + loud[-1] + 1) * HOP
+            if first - a >= min_gap:
+                a = first
+            if b - last >= min_gap:
+                b = last
+        elif b - a >= min_gap:
+            silent.append(len(out))
+        out.append([w, round(a, 3), round(b, 3)])
+    # A span with no speech in it: the voice put a short word ("But", "The")
+    # wholly inside the pause before it. It is spoken at the head of the next
+    # word's speech, so it is moved there.
+    for k in silent:
+        if k + 1 < len(out):
+            nxt = out[k + 1][1]
+            out[k][1], out[k][2] = round(max(out[k][1], nxt - 0.12), 3), nxt
+    return out
 
 
 def load_part(mp3: Path) -> tuple[np.ndarray, int, list, str]:
@@ -50,7 +81,8 @@ def load_part(mp3: Path) -> tuple[np.ndarray, int, list, str]:
         raise SystemExit(f"{mp3.name}: the take's words are not its text")
     lo, hi = trim_bounds(audio, sr)
     shift = lo / sr
-    rows = [[w, round(max(0.0, a - shift), 3), round(b - shift, 3)] for w, a, b in meta["words"]]
+    rows = snap_words(meta["words"], audio, sr)
+    rows = [[w, round(max(0.0, a - shift), 3), round(b - shift, 3)] for w, a, b in rows]
     return audio[lo:hi], sr, rows, meta["text"]
 
 
@@ -113,7 +145,7 @@ def main() -> None:
     track = np.concatenate(joined[:-1])
     sf.write(out / "narration.wav", track, sr)
     timing = write_timing(out, args.voice, durations, args.gap)
-    write_words(out, words, "the voice's own word times, per part (import_parts.py)")
+    write_words(out, words, "the voice's own word times, snapped to the speech (import_parts.py)")
     print(f"total {len(track) / sr:.2f} s  ->  {out / 'narration.wav'}\n{timing}")
 
 
