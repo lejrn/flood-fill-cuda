@@ -44,6 +44,10 @@ def word_map(script_words: list[str], rows: list[list]) -> dict[int, int]:
     return out
 
 
+MIN_GAP = 0.08    # seconds between two words' times that count as a pause
+FADE = 0.005      # seconds ramped on each side of a cut that is not in silence
+
+
 def pause_at(audio: np.ndarray, sr: int, t_a: float, t_b: float, rel_db: float = -36.0) -> tuple[float, float]:
     """(insertion time, current pause length) for the quietest point in [t_a, t_b]."""
     e = energy(audio, sr)
@@ -67,6 +71,7 @@ def pace_beat(text: str, audio: np.ndarray, sr: int, rows: list[list], sentence:
     words = text.split()
     wmap = word_map(words, rows)
     cuts = []                                     # (sample, extra seconds, row index)
+    ran_on = []                                   # marks the voice did not pause at
     for wi, mark in boundaries(text):
         target = sentence if mark in ".?!" else clause if mark in ":;" else 0.0
         if target <= 0 or wi not in wmap or wi + 1 not in wmap:
@@ -76,13 +81,28 @@ def pace_beat(text: str, audio: np.ndarray, sr: int, rows: list[list], sentence:
             continue
         w_start, w_end = rows[r][1], rows[r][2]
         nxt = rows[r + 1][1]
-        t, have = pause_at(audio, sr, w_start + 0.5 * (w_end - w_start), nxt + 0.05)
+        lo, gap = w_start + 0.5 * (w_end - w_start), nxt - w_end
+        if gap >= MIN_GAP:
+            # the word times show the pause: look in it, not in the word before
+            # it, where a stop consonant can be quieter than a pause with breath
+            lo = max(lo, w_end - 0.05)
+        t, have = pause_at(audio, sr, lo, nxt + 0.05)
+        if gap >= MIN_GAP:
+            have = max(have, gap)
+        elif have < MIN_GAP:
+            ran_on.append(f"{rows[r][0]} | {rows[r + 1][0]}")
         extra = round(max(0.0, target - have), 2)
         if extra > 0:
             cuts.append((int(t * sr), extra, r))
     pieces, last = [], 0
     new_rows = [list(r) for r in rows]
+    audio = audio.copy()
+    n = int(FADE * sr)
     for s, extra, r in cuts:
+        if np.abs(audio[max(0, s - n): s + n]).max(initial=0.0) > 1e-3:
+            # the cut is not in silence: ramp both sides of it, so it is no click
+            audio[max(last, s - n): s] *= np.linspace(1.0, 0.0, s - max(last, s - n), dtype=audio.dtype)
+            audio[s: s + n] *= np.linspace(0.0, 1.0, len(audio[s: s + n]), dtype=audio.dtype)
         pieces += [audio[last:s], np.zeros(int(extra * sr), dtype=audio.dtype)]
         last = s
         t = s / sr
@@ -92,7 +112,7 @@ def pace_beat(text: str, audio: np.ndarray, sr: int, rows: list[list], sentence:
         if new_rows[r][2] > t:
             new_rows[r][2] = round(new_rows[r][2] + extra, 3)
     pieces.append(audio[last:])
-    return np.concatenate(pieces), new_rows, sum(e for _, e, _ in cuts)
+    return np.concatenate(pieces), new_rows, sum(e for _, e, _ in cuts), ran_on
 
 
 def main() -> None:
@@ -113,12 +133,13 @@ def main() -> None:
     for row in timing["beats"]:
         name = row["beat"]
         audio, sr = sf.read(str(src / f"{name}.wav"), dtype="float32")
-        paced, rows, added = pace_beat(texts[name], audio, sr, words[name], args.sentence, args.clause)
+        paced, rows, added, ran_on = pace_beat(texts[name], audio, sr, words[name], args.sentence, args.clause)
         sf.write(out / f"{name}.wav", paced, sr)
         durations[name] = len(paced) / sr
         new_words[name] = rows
         joined += [paced, np.zeros(int(sr * timing["gap"]), dtype=np.float32)]
-        print(f"{name:18s} {len(audio) / sr:6.2f} s -> {durations[name]:6.2f} s (+{added:.2f})")
+        print(f"{name:18s} {len(audio) / sr:6.2f} s -> {durations[name]:6.2f} s (+{added:.2f})"
+              + ("".join(f"\n    no pause in the voice, silence cut in: {x}" for x in ran_on)))
     sf.write(out / "narration.wav", np.concatenate(joined[:-1]), sr)
     write_timing(out, f"{timing['voice']}, paced {args.sentence}/{args.clause} s", durations, timing["gap"])
     write_words(out, new_words, f"paced from {args.src}")

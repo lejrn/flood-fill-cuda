@@ -2,7 +2,7 @@
 
 Status on 2026-10-18 (section 12, GPU rendering: 2026-11-25; section
 13, the Adam narration: 2026-12-07). On
-`main` (merged from `video-v5`), folder `video/`, version 0.12.1. Two
+`main` (merged from `video-v5`), folder `video/`, version 0.12.2. Two
 cuts of the same story: the three-pane
 cut (sections 1-10, four files below) and the chain cut (section 11, a
 "But... So" chain in three acts, size, count, then tiles, 2.5D).
@@ -380,8 +380,8 @@ v1's four in `out/chain_v1/`.
 | `final_chain_iso_landscape_kokoro_paced.mp4` | 1920x1080 | 2.5D | Kokoro `am_adam`, paced | 278.4 s |
 | `share/chain_v5_iso_vertical_kokoro_small.mp4` | 1080x1920 | 2.5D | the same, phone copy (22.2 MB) | 278.4 s |
 | `share/chain_v5_iso_landscape_kokoro_small.mp4` | 1920x1080 | 2.5D | the same, phone copy (19.7 MB) | 278.4 s |
-| `final_chain_iso_gl_{vertical,landscape}_adam.mp4` | both | 2.5D | ElevenLabs "Adam", `eleven_v3`, paced (section 13) | 348.6 s |
-| `share/chain_v5_iso_gl_{vertical,landscape}_adam_small.mp4` | both | 2.5D | the same, phone copies (23 / 21 MB) | 348.6 s |
+| `final_chain_iso_gl_{vertical,landscape}_adam.mp4` | both | 2.5D | ElevenLabs "Adam", `eleven_v3`, paced (section 13) | 341.6 s |
+| `share/chain_v5_iso_gl_{vertical,landscape}_adam_small.mp4` | both | 2.5D | the same, phone copies (23 / 21 MB) | 341.6 s |
 
 ### v5: tiles, like for like (278.4 s)
 
@@ -885,26 +885,49 @@ uv run build/assemble.py --cut chain --look iso --layout vertical --voice adam \
 - `import_parts.py` checks that the parts' texts add up to the script's
   text, trims each part, brings the parts to one loudness (they are
   separate generations; the gains were within 1.4 dB) and joins them
-  with 0.15 s of silence. The word times are the voice's own, without
-  `align.py`'s estimate, but they are contiguous: a pause belongs to the
-  word before or after it, so a sentence's first word could "start" up
-  to 0.87 s before it was heard. `snap_words` pulls each word in to the
-  speech inside its own span (and moves a short word the voice put
-  wholly inside a pause to the head of the next word). After it a
-  clause's first cue leads its speech by 0.01 s in the median and 0.10 s
-  at most, like Kokoro's (0.11 s).
-- Length: Adam reads slower. Paced narration 328.5 s against Kokoro's
-  258.4 s; the cut is 348.6 s (5:49), over the five minutes v4 allowed.
+  with 0.15 s of silence.
+- The word times are the voice's own, without `align.py`'s estimate,
+  and they are loose near a pause: the pause belongs to the word before
+  or after it, and a sentence's first word could "start" 0.6 s before
+  it was heard. `snap_words` pulls each word in to the speech inside
+  its own span; `pin_pauses` then puts every punctuation mark on the
+  pause the voice made for it (a pause here is 30 dB under the take's
+  loudest frame, since this voice breathes in its pauses).
+- Why the pinning matters: `pace.py` stretches the pause after a
+  sentence, and it looked for the quietest point from the middle of the
+  word before. With loose word times that point was a stop consonant
+  inside the word, quieter than a pause with breath in it: the first
+  Adam render said "millisec", a second of silence, "onds", and the
+  same inside "up." and "each.". `pace.py` now looks in the gap the
+  word times show, counts that gap as the pause it already has, ramps
+  5 ms on each side of a cut that is not in silence, and prints every
+  mark the voice ran through. Kokoro's paced timing is the same to the
+  millisecond.
+- The takes stop on their last sound, with no air after it (the file
+  ends where the last word ends, 20 to 40 dB under the peak).
+  `fade_edges` ramps the last 50 ms and the first 8 ms of every take.
+- Length: Adam reads slower. Paced narration 321.4 s against Kokoro's
+  258.4 s; the cut is 341.6 s (5:42), over the five minutes v4 allowed.
   `assemble.py` warns about it and does not fail without `--strict`.
 - One scene needed a change: `r12_pieces` fades its label dots 0.5 s
   after "label" starts, and Adam says the word in 0.41 s, which left
   the beat 0.07 s short. The fade now starts sooner when the beat is
   that tight; with Kokoro's timing the scene is the same to the frame.
 - Checks at 1080p30, GL + NVENC: 17 of 17 seams pass in both layouts,
-  every snap jump at most 0.006.
-- Not checked by ear by the author of this section: the takes' median
-  pitch runs from 82 to 106 Hz (`eleven_v3` varies its delivery), so a
-  join inside a beat can change tone. Listen to r04, r05 and i1 first.
+  every snap jump at most 0.007.
+- Reviewed by measurement, not by ear (2026-12-07): spectrograms of
+  every repaired pause, in the beat audio and in the page's video;
+  Whisper (`small.en`) hears the script's words in all 19 beats, with
+  homophones only ("cue", "1" for "won") and one doubt, "one SM of
+  twenty-four" in r03b, heard as "sem". Pitch, rate, level and
+  brightness per sentence: a step across a join of two takes (pitch
+  1.6 semitones in the median, 5.6 at most; level at most 1.5 dB) is
+  no larger than the voice's own steps between sentences of one take
+  (up to 5 semitones, 2.3 dB). `eleven_v3` varies its delivery: takes
+  run from 70 to 102 Hz in the median, and a few lines are slow and
+  low ("So: size first.", "Size is won."). Largest join steps: i1
+  ("...milliseconds. | The CPU needs", 98 to 71 Hz), r08 ("its label. |
+  One bit") and r10 ("takes a tile. | Each thread").
 - A GL render writes its clips to `media/chain_iso_gl/<layout>/`
   whatever the voice. The Kokoro clips of 2026-11-25 are kept in
   `media/chain_iso_gl_kokoro_paced_backup/`; to rebuild the Kokoro cut,

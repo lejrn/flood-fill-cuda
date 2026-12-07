@@ -16,10 +16,20 @@ The parts' texts, joined by a space, must equal the beat's text in the
 script, and each part's words must be that part's text. Every part is
 trimmed like the other voices, brought to one loudness (the takes are
 separate generations), and joined with --join seconds of silence; the
-word times move with their part. The voice's word times are contiguous:
-a pause belongs to the word before or after it, so a sentence's first
-word can "start" most of a second before it is heard. Each word is
-therefore pulled in to the speech inside its own span (`snap_words`).
+word times move with their part.
+
+Two things about such takes, both found by looking at the audio:
+
+- The voice's word times are contiguous and loose near a pause: the pause
+  belongs to the word before or after it, so a sentence's first word can
+  "start" most of a second before it is heard. Each word is pulled in to
+  the speech inside its own span (`snap_words`), and every punctuation
+  mark is then put on the pause the voice made for it (`pin_pauses`), so
+  pace.py stretches that pause and not a stop consonant inside a word.
+- A take starts on its first sound and stops on its last, with no air
+  round it: the last 50 ms are still speech. The edges are ramped
+  (`fade_edges`) so the cut is not heard.
+
 Writes out/<out>/<beat>.wav,
 narration.wav, timing.json and words.json, so pace.py and
 `assemble.py --voice <out>` read it like any other narration.
@@ -28,12 +38,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
 
-from align import HOP, energy, quiet_mask
+from align import HOP, energy, pauses, quiet_mask
 from common import HERE, load_beats, script_path, trim_bounds, write_timing, write_words
 
 
@@ -71,7 +82,68 @@ def snap_words(rows: list, audio: np.ndarray, sr: int, min_gap: float = 0.1) -> 
     return out
 
 
-def load_part(mp3: Path) -> tuple[np.ndarray, int, list, str]:
+PAUSE_DB = -30.0   # this voice breathes in its pauses: a pause is this far under the take's loudest frame
+MARK = re.compile(r"[.?!:;,]+$")
+LETTER = 0.04      # seconds a letter takes at least, to keep a moved word from collapsing
+
+
+def _least(word: str) -> float:
+    return LETTER * max(2, len(re.sub(r"[^A-Za-z0-9]", "", word)))
+
+
+def pin_pauses(rows: list, audio: np.ndarray, sr: int, min_len: float = 0.08) -> tuple[list, int, int]:
+    """Put each punctuation mark on the pause the voice made for it.
+
+    For a word that ends a clause, the clause's pause is the longest one
+    within 0.1 s of the gap the voice's times give, or else the longest one
+    between the word's middle and the end of the next word: the word ends
+    where the pause starts and the next word starts where it ends. Words pushed by
+    that keep their order and a least length. Returns (rows, marks pinned,
+    marks with no pause: the voice ran on)."""
+    runs = pauses(audio, sr, min_len=min_len, rel_db=PAUSE_DB)
+    out = [[w, float(a), float(b)] for w, a, b in rows]
+    pinned = missed = 0
+    for i in range(len(rows) - 1):
+        if not MARK.search(rows[i][0].rstrip("\"')")):
+            continue
+        lo = (rows[i][1] + rows[i][2]) / 2
+        hi = rows[i + 1][2] - 0.03
+        gap0, gap1 = rows[i][2] - 0.1, rows[i + 1][1] + 0.1
+        near = ([(b - a, a, b) for a, b in runs if b > max(lo, gap0) and a < min(hi, gap1)]
+                or [(b - a, a, b) for a, b in runs if b > lo and a < hi])
+        if not near:
+            missed += 1
+            continue
+        _, a, b = max(near)
+        pinned += 1
+        out[i][2] = a
+        for k in range(i, -1, -1):                 # words before the pause: end by it, in order
+            if k < i:
+                out[k][2] = min(out[k][2], out[k + 1][1])
+            out[k][1] = min(out[k][1], max(0.0, out[k][2] - _least(out[k][0])))
+            if k and out[k - 1][2] <= out[k][1]:
+                break
+        out[i + 1][1] = b
+        for k in range(i + 1, len(out)):           # words after it: start after it, in order
+            if k > i + 1:
+                if out[k][1] >= out[k - 1][2]:
+                    break
+                out[k][1] = out[k - 1][2]
+            out[k][2] = max(out[k][2], out[k][1] + _least(out[k][0]))
+    return [[w, round(a, 3), round(b, 3)] for w, a, b in out], pinned, missed
+
+
+def fade_edges(audio: np.ndarray, sr: int, head: float = 0.008, tail: float = 0.05) -> np.ndarray:
+    """Ramp a take's first and last milliseconds, so a take that starts or
+    stops inside its sound is not heard as a cut."""
+    audio = audio.copy()
+    n0, n1 = min(len(audio), int(sr * head)), min(len(audio), int(sr * tail))
+    audio[:n0] *= np.linspace(0.0, 1.0, n0, dtype=np.float32)
+    audio[len(audio) - n1:] *= np.linspace(1.0, 0.0, n1, dtype=np.float32) ** 2
+    return audio
+
+
+def load_part(mp3: Path) -> tuple[np.ndarray, int, list, str, tuple[int, int]]:
     audio, sr = sf.read(str(mp3), dtype="float32")
     if audio.ndim > 1:
         audio = audio.mean(axis=1)
@@ -82,8 +154,9 @@ def load_part(mp3: Path) -> tuple[np.ndarray, int, list, str]:
     lo, hi = trim_bounds(audio, sr)
     shift = lo / sr
     rows = snap_words(meta["words"], audio, sr)
+    rows, pinned, missed = pin_pauses(rows, audio, sr)
     rows = [[w, round(max(0.0, a - shift), 3), round(b - shift, 3)] for w, a, b in rows]
-    return audio[lo:hi], sr, rows, meta["text"]
+    return fade_edges(audio[lo:hi], sr), sr, rows, meta["text"], (pinned, missed)
 
 
 def main() -> None:
@@ -108,9 +181,9 @@ def main() -> None:
         if not files:
             raise SystemExit(f"missing {src}/{beat.name}.0.mp3")
         loaded = [load_part(p) for p in files]
-        if " ".join(t for *_, t in loaded) != beat.text:
+        if " ".join(part[3] for part in loaded) != beat.text:
             raise SystemExit(f"{beat.name}: the parts' texts do not add up to the script's text")
-        for _, part_sr, _, _ in loaded:
+        for _, part_sr, *_ in loaded:
             if sr is not None and part_sr != sr:
                 raise SystemExit(f"{beat.name}: {part_sr} Hz, the others are {sr} Hz")
             sr = part_sr
@@ -124,7 +197,7 @@ def main() -> None:
     joined: list[np.ndarray] = []
     for beat in beats:
         pieces, rows, t, gains = [], [], 0.0, []
-        for k, (audio, _, part_rows, _) in enumerate(parts[beat.name]):
+        for k, (audio, _, part_rows, *_) in enumerate(parts[beat.name]):
             if k:
                 pieces.append(np.zeros(int(sr * args.join), dtype=np.float32))
                 t += int(sr * args.join) / sr
@@ -139,13 +212,16 @@ def main() -> None:
         durations[beat.name] = len(audio) / sr
         words[beat.name] = rows
         joined += [audio, np.zeros(int(sr * args.gap), dtype=np.float32)]
+        marks = [part[4] for part in parts[beat.name]]
+        ran_on = sum(m for _, m in marks)
         print(f"{beat.name:18s} {durations[beat.name]:6.2f} s  {len(gains)} part(s)  gain "
-              + " ".join(f"{g:+.1f}" for g in gains) + " dB")
+              + " ".join(f"{g:+.1f}" for g in gains) + f" dB  pauses pinned {sum(p for p, _ in marks)}"
+              + (f", {ran_on} mark(s) with no pause" if ran_on else ""))
 
     track = np.concatenate(joined[:-1])
     sf.write(out / "narration.wav", track, sr)
     timing = write_timing(out, args.voice, durations, args.gap)
-    write_words(out, words, "the voice's own word times, snapped to the speech (import_parts.py)")
+    write_words(out, words, "the voice's own word times, snapped to the speech and pinned on its pauses (import_parts.py)")
     print(f"total {len(track) / sr:.2f} s  ->  {out / 'narration.wav'}\n{timing}")
 
 
