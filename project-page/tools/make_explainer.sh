@@ -7,9 +7,12 @@
 #       bash project-page/tools/make_explainer.sh
 #
 # Input (gitignored, made by video/build/assemble.py in the main checkout):
-#   ${VIDEO_DIR}/out/final_chain_iso_gl_landscape_kokoro_paced.mp4
-#       the chain cut, v5: "flood fill, from pixels to tiles".
-#       1920x1080, 30 fps, 278.43 s, H.264 + AAC mono 48 kHz.
+#   ${VIDEO_DIR}/out/final_chain_iso_gl_landscape_adam.mp4
+#       the chain cut, v5: "flood fill, from pixels to tiles", narrated
+#       by ElevenLabs "Adam" (video/HANDOFF.md, section 13).
+#       1920x1080, 30 fps, 348.60 s, H.264 + AAC mono 48 kHz.
+#       (Until 2026-12 the page carried the Kokoro take of the same cut,
+#       final_chain_iso_gl_landscape_kokoro_paced.mp4, 278.43 s.)
 #
 # Outputs:
 #   project-page/static/videos/explainer.mp4         1280x720 H.264 + AAC 64k mono
@@ -25,8 +28,9 @@
 # clip the first word. LEAD_IN=0 gives the bare cut. make_captions.py reads
 # the same default, so change both together.
 #
-# The poster is source frame POSTER_FRAME (default 7230, 241.0 s, beat r12:
-# the tile pieces of a crop, each wave in its own colour).
+# The poster is source frame POSTER_FRAME (default 9078, 302.6 s, beat r12:
+# the tile pieces of a crop, each wave in its own colour). It shows the
+# same moment as the Kokoro take's poster (its frame 7230).
 #
 # Encoding is CPU only; run nothing else heavy at the same time.
 
@@ -36,12 +40,12 @@ FFMPEG="${FFMPEG:-ffmpeg}"
 PYTHON="${PYTHON:-python}"
 VIDEO_DIR="${VIDEO_DIR:-video}"
 
-SRC="${VIDEO_DIR}/out/final_chain_iso_gl_landscape_kokoro_paced.mp4"
+SRC="${VIDEO_DIR}/out/final_chain_iso_gl_landscape_adam.mp4"
 OUT_VIDEO="project-page/static/videos/explainer.mp4"
 OUT_POSTER="project-page/static/images/explainer_poster.webp"
 
 FPS=30
-POSTER_FRAME="${POSTER_FRAME:-7230}"
+POSTER_FRAME="${POSTER_FRAME:-9078}"
 LEAD_IN="${LEAD_IN:-0.5}"
 
 if [[ ! -d project-page/tools ]]; then

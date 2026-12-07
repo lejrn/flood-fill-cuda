@@ -73,7 +73,7 @@ Every asset comes from a committed result or from the video pipeline.
 | comb scrub frames | `tools/make_scrub_frames.py` | ch05 comb wavefront GIFs |
 | CPU vs GPU race | `tools/make_race.py` (data in `tools/race_spec.json`) | ch03 benchmark JSON, scene `sq_8000_center` |
 | tile clips of ch07 and ch08, sections and carousel | `tools/make_tile_clips.py` | `video/assets/tiles/*.npz`, recorded from the kernels |
-| explainer web cut and poster | `tools/make_explainer.sh` | `video/out/final_chain_iso_gl_landscape_kokoro_paced.mp4` |
+| explainer web cut and poster | `tools/make_explainer.sh` | `video/out/final_chain_iso_gl_landscape_adam.mp4` |
 | captions and transcript of the explainer | `tools/make_captions.py` | `video/narration/script_chain.md` and the take's word times in `video/out/` |
 
 Run them from the repo root:

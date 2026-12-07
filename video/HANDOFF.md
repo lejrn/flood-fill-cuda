@@ -909,3 +909,9 @@ uv run build/assemble.py --cut chain --look iso --layout vertical --voice adam \
   whatever the voice. The Kokoro clips of 2026-11-25 are kept in
   `media/chain_iso_gl_kokoro_paced_backup/`; to rebuild the Kokoro cut,
   render again with `--voice kokoro_paced`.
+- The project page carries this cut since 2026-12-07
+  (`project-page/tools/make_explainer.sh` and `make_captions.py` read
+  it and `out/adam_chain`). The takes come from ElevenLabs' free plan,
+  which gives no commercial license and asks for a credit to
+  elevenlabs.io: the page has that line under the video, and
+  `project-page/THIRD_PARTY_NOTICES.md` a "Narration" section.

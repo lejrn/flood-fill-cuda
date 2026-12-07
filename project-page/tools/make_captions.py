@@ -11,16 +11,17 @@ script writes:
   hand from video/HANDOFF.md) and then the narration.
 
 Nothing is transcribed by ear. The words come from
-video/narration/script_chain.md, the word times from the paced Kokoro
-take, and each beat's start from the lengths of the rendered clips, the
+video/narration/script_chain.md, the word times from the paced Adam
+take (ElevenLabs; the voice's own word times, video/HANDOFF.md section
+13), and each beat's start from the lengths of the rendered clips, the
 way video/build/assemble.py lays the narration.
 
 Inputs (the last three are gitignored, in the main checkout's video/):
 
     video/narration/script_chain.md
-    video/out/kokoro_paced_chain/words.json     word times per beat
-    video/out/kokoro_paced_chain/timing.json    beat lengths, the gap
-    video/out/work_chain_iso_gl_landscape_kokoro_paced/concat.txt
+    video/out/adam_chain/words.json     word times per beat
+    video/out/adam_chain/timing.json    beat lengths, the gap
+    video/out/work_chain_iso_gl_landscape_adam/concat.txt
 
 Run from the repository root:
 
@@ -47,8 +48,8 @@ LEAD_IN = float(os.environ.get("LEAD_IN", "0.5"))
 FPS = 30
 
 SCRIPT = VIDEO / "narration" / "script_chain.md"
-VOICE = VIDEO / "out" / "kokoro_paced_chain"
-CONCAT = VIDEO / "out" / "work_chain_iso_gl_landscape_kokoro_paced" / "concat.txt"
+VOICE = VIDEO / "out" / "adam_chain"
+CONCAT = VIDEO / "out" / "work_chain_iso_gl_landscape_adam" / "concat.txt"
 VTT = PAGE / "static" / "videos" / "explainer.en.vtt"
 PAGES = [p for p in (PAGE / "index.html", PAGE / "full.html") if p.exists()]
 
