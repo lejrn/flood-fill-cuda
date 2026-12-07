@@ -1,7 +1,8 @@
 # The flood-fill-cuda explainer video: summary and handoff
 
-Status on 2026-10-18 (section 12, GPU rendering: 2026-11-25). On
-`main` (merged from `video-v5`), folder `video/`, version 0.11.0. Two
+Status on 2026-10-18 (section 12, GPU rendering: 2026-11-25; section
+13, the Adam narration: 2026-12-07). On
+`main` (merged from `video-v5`), folder `video/`, version 0.12.0. Two
 cuts of the same story: the three-pane
 cut (sections 1-10, four files below) and the chain cut (section 11, a
 "But... So" chain in three acts, size, count, then tiles, 2.5D).
@@ -85,6 +86,8 @@ video/
     tts_kokoro.py               -> out/<--out>/<beat>.wav + timing.json (default voice am_adam);
                                 --only <beat> voices one beat and keeps the other wavs
     import_audio.py             a folder of <beat>.mp3/.wav from any TTS -> out/<--out>/ in the same form
+    import_parts.py             the same for a beat voiced as several takes (<beat>.<k>.mp3 + .words.json),
+                                joined and levelled, with the voice's own word times (section 13)
     tts_elevenlabs.py           the same narration through the API (Peter Baker, eleven_v4); needs
                                 ELEVENLABS_API_KEY in .env, unused so far (the connector made it)
     pick_voice.py               one sentence in several Kokoro voices, ranked by median pitch
@@ -377,6 +380,8 @@ v1's four in `out/chain_v1/`.
 | `final_chain_iso_landscape_kokoro_paced.mp4` | 1920x1080 | 2.5D | Kokoro `am_adam`, paced | 278.4 s |
 | `share/chain_v5_iso_vertical_kokoro_small.mp4` | 1080x1920 | 2.5D | the same, phone copy (22.2 MB) | 278.4 s |
 | `share/chain_v5_iso_landscape_kokoro_small.mp4` | 1920x1080 | 2.5D | the same, phone copy (19.7 MB) | 278.4 s |
+| `final_chain_iso_gl_{vertical,landscape}_adam.mp4` | both | 2.5D | ElevenLabs "Adam", `eleven_v3`, paced (section 13) | 348.8 s |
+| `share/chain_v5_iso_gl_{vertical,landscape}_adam_small.mp4` | both | 2.5D | the same, phone copies (23 / 20 MB) | 348.8 s |
 
 ### v5: tiles, like for like (278.4 s)
 
@@ -643,6 +648,8 @@ script did not change. The plan with every rule is
   `pEZs8Czt8aDISzS8Ye62`): 11 of 14 takes are in `out/adam_chain_raw/`.
   r01_cpu, r07_real_frame and r10_runs failed on 2026-10-14 because
   ElevenLabs disabled the account's free tier ("unusual activity").
+  (Superseded on 2026-12-07 by another Adam on the v5 script: section
+  13. These takes are the v4 script and are not used.)
   When the three takes exist: `import_audio.py --src out/adam_chain_raw
   --out adam_unpaced_chain --script script_chain.md --voice "elevenlabs:Adam
   (pNInz6obpgDQGcFmaJgB) eleven_v4"`, then `pace.py --src
@@ -850,3 +857,49 @@ Known differences, small:
 Not ported: the three-pane cut (`scenes/panes/left_matrix.py` still
 imports Manim's classes) and the flat look of the chain cut. Both were
 never rendered or checked under GL.
+
+## 13. The Adam narration of the chain cut (2026-12-07)
+
+The user asked for the chain cut in a deep voice and named the
+ElevenLabs library voice "Adam - Distinct, Deep and Engaging",
+`bfGb7JTLUnZebZRiFYyq` (not the premade Adam of section 11's v3 note).
+Its median pitch here is 88-90 Hz, against Kokoro `am_adam`'s 121 Hz.
+The Kokoro cut is unchanged and stays the cut on the project page.
+
+```bash
+uv run narration/import_parts.py --src out/adam_v5_chain_raw --out adam_unpaced_chain \
+    --script script_chain.md --voice "elevenlabs:Adam (bfGb7JTLUnZebZRiFYyq) eleven_v3"
+uv run narration/pace.py --src adam_unpaced_chain --out adam_chain --script script_chain.md
+uv run build/assemble.py --cut chain --look iso --layout vertical --voice adam \
+    --render --renderer gl --nvenc --check          # and --layout landscape
+```
+
+- The takes were made with the claude.ai ElevenLabs connector's app
+  "Compare Voices" (one output, the voice passed by id): `eleven_v3`,
+  one credit per character, 3,712 credits for the 19 beats. The app
+  takes at most 200 characters a call and the free plan starts about 20
+  takes a minute, so the nine beats over 200 characters were voiced as
+  two or three takes cut at sentence ends: 31 takes in all, in
+  `out/adam_v5_chain_raw/` as `<beat>.<k>.mp3` with `<beat>.<k>.words.json`
+  (the app returns every word's start and end).
+- `import_parts.py` checks that the parts' texts add up to the script's
+  text, trims each part, brings the parts to one loudness (they are
+  separate generations; the gains were within 1.4 dB) and joins them
+  with 0.15 s of silence. The word times are the voice's own, so the
+  captions sit on their words without `align.py`'s estimate.
+- Length: Adam reads slower. Paced narration 328.7 s against Kokoro's
+  258.4 s; the cut is 348.8 s (5:49), over the five minutes v4 allowed.
+  `assemble.py` warns about it and does not fail without `--strict`.
+- One scene needed a change: `r12_pieces` fades its label dots 0.5 s
+  after "label" starts, and Adam says the word in 0.41 s, which left
+  the beat 0.07 s short. The fade now starts sooner when the beat is
+  that tight; with Kokoro's timing the scene is the same to the frame.
+- Checks at 1080p30, GL + NVENC: 17 of 17 seams pass in both layouts,
+  every snap jump at most 0.006.
+- Not checked by ear by the author of this section: the takes' median
+  pitch runs from 82 to 106 Hz (`eleven_v3` varies its delivery), so a
+  join inside a beat can change tone. Listen to r04, r05 and i1 first.
+- A GL render writes its clips to `media/chain_iso_gl/<layout>/`
+  whatever the voice. The Kokoro clips of 2026-11-25 are kept in
+  `media/chain_iso_gl_kokoro_paced_backup/`; to rebuild the Kokoro cut,
+  render again with `--voice kokoro_paced`.
