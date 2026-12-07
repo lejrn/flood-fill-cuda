@@ -227,7 +227,9 @@ class Pieces(ChainScene):
         m0 = t_small                                        # every blob in one hue, at once: a short
         m1 = m0 + fr(3)                                     # cross-fade, so mixed hues barely show
         g0, g1 = m0, m0 + 0.3                               # the label dots grow, once
-        d0 = t_label + 0.5                                  # and fade after the caption lands
+        # and fade after the caption lands; a voice that says "label" fast
+        # leaves less of the beat, so the fade starts sooner and still ends inside it
+        d0 = min(t_label + 0.5, self.target_seconds() - (0.4 + fr(2) + fr(3)) - 1e-3)
         d1 = d0 + 0.4
         t_stop = d1 + fr(2)
         assert p1 <= s1a and s2b > s2a and e0 > b3 and m0 > e1 and y3 > y1 and y3 < claim_t[0], \
