@@ -328,17 +328,20 @@ class Intro(BeatScene):
         self.play(*[FadeOut(m) for m in old], run_time=fr(5))
         self.remove(*old)
         cams = int(n["cam_n"])
-        site = Site(np.array([*SITE_C, 0.0]), SITE_WH, cams)
-        self.play(FadeIn(site.plate), FadeIn(site.fence), run_time=fr(5))
+        site = Site(np.array([*SITE_C, 0.0]), SITE_WH)
+        self.play(FadeIn(site.plate), FadeIn(site.map), run_time=fr(5))
 
         # ================= "eighty full HD cameras around it": they appear along the fence =================
         self.until(cue("i1_compare", "eighty"))
         y_cap = SITE_C[1] - SITE_WH[1] / 2 - 0.22
-        cap_site = VGroup(ov.lbl(f"{cams} cameras, full HD", CAP_FONT, INK_SOFT).move_to([SITE_C[0], y_cap, 0]),
-                          ov.lbl("an illustration: no such network was filmed", CAP_FONT - 3, INK_SOFT)
-                          .move_to([SITE_C[0], y_cap - 0.24, 0]))
+        sm = site.meta
+        cap_site = VGroup(ov.lbl(f"{sm['points']} lookout points, {sm['least_gap_km']:.0f} km apart: "
+                                 f"{sm['cameras']} full HD cameras", CAP_FONT, INK_SOFT)
+                          .move_to([SITE_C[0], y_cap, 0]),
+                          ov.lbl("an illustration: the city is made up, no such network was filmed", CAP_FONT - 3,
+                                 INK_SOFT).move_to([SITE_C[0], y_cap - 0.24, 0]))
         frames = max(6, int((cue("i1_compare", "all") - self.elapsed() - 0.2) * 15))
-        self.play(LaggedStart(*[FadeIn(c, shift=UP * 0.08) for c in site.cameras], lag_ratio=0.05),
+        self.play(LaggedStart(*[FadeIn(c, shift=UP * 0.08) for c in site.lookouts], lag_ratio=0.08),
                   FadeIn(site.drones), FadeIn(cap_site), run_time=fr(frames))
         site.fly()
 
