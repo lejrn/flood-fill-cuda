@@ -559,6 +559,38 @@ ch08's default engine (the dense-tile path) is the slower one on these
 small frames: 0.1137 against 0.0911 ms by events. On `input_blobs` the
 two tie (2.261 against 2.232 ms).
 
+### 39 cameras in one frame
+
+Where does an 81 Mpx frame come from? One camera gives 2 Mpx (1080p)
+or 8 Mpx (4K). But 39 cameras of 1080p are 81 Mpx every 33 ms.
+
+`cameras_39` is that frame: 39 drone masks, each scaled from
+576 x 1024 to 1080 x 1920 (nearest neighbour), 13 x 3 side by side
+with a 1 px white gutter. It is 14,052 x 5,762 px, 81.0 Mpx, with
+34,019 blobs (584 to 1,184 a camera).
+
+A second session, `ch09_20261208T171311Z`, timed it beside
+`input_blobs` (medians in ms, all checks OK, the GPU at full clocks):
+
+| scene | blobs | one core, labels only | one core (with paint) | ch09, 1 thread | ch09, 16 threads | GPU | GPU with copies | 16 threads vs GPU | vs GPU with copies |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `cameras_39` (39 x 1080p) | 34,019 | 120.6 | 152.4 | 97.29 | **21.28** | **1.952** | 52.33 | GPU 10.9x | **CPU 2.46x** |
+| `input_blobs` (this session) | 2,522 | 232.8 | 267.5 | 99.84 | 23.32 | 2.213 | 54.60 | GPU 10.5x | **CPU 2.34x** |
+
+One core misses the 33 ms budget by 3.6x. Sixteen threads meet it,
+with every core busy. The GPU needs 6% of it.
+
+The copies are still the GPU's whole cost: 243 MB of RGB up, and the
+painted frame back. A server that decodes and filters its streams on
+the GPU never makes those copies.
+
+Drone frames are sparse, so one core is faster here than on
+`input_blobs` (120.6 against 232.8 ms). The tile variants read every
+tile either way, and their times barely move.
+
+The masks are the video's, scaled up: a 1080p camera on the same show
+would see these blobs at this size. No camera network was filmed.
+
 ### Fixed costs and cold caches
 
 **Fixed costs.** On a 1 x 1 image a call measures its fixed cost. One
@@ -836,6 +868,12 @@ uv run python -m flood_fill_cuda.chapters.ch09_cpu_nthreads.benchmarks.benchmark
 # about 15 min, peak RSS 5.2 GB):
 PYTHONUNBUFFERED=1 uv run python -m \
     flood_fill_cuda.chapters.ch09_cpu_nthreads.benchmarks.benchmark
+
+# the 39-camera frame beside the 81 Mpx test frame (needs the drone
+# masks; session ch09_20261208T171311Z: about 6 min):
+PYTHONUNBUFFERED=1 uv run python -m \
+    flood_fill_cuda.chapters.ch09_cpu_nthreads.benchmarks.benchmark \
+    --scenes input_blobs cameras_39
 
 # the libraries' session (the same conditions; about 5 min, peak RSS
 # 5.3 GB):
