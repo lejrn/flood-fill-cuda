@@ -2,7 +2,7 @@
 
 Status on 2026-10-18 (section 12, GPU rendering: 2026-11-25; section
 13, the Adam narration: 2026-12-07). On
-`main` (merged from `video-v5`), folder `video/`, version 0.12.4. Two
+`main` (merged from `video-v5`), folder `video/`, version 0.13.0. Two
 cuts of the same story: the three-pane
 cut (sections 1-10, four files below) and the chain cut (section 11, a
 "But... So" chain in three acts, size, count, then tiles, 2.5D).
@@ -110,6 +110,7 @@ video/
   assets/
     extract_gifs.py             chapter GIFs -> assets/<name>/ (gitignored output)
     make_drone_frames.py        footage -> camera / filter / tracked-labels sets + meta.json
+    make_camera_wall.py         the intro's wall: the 80 masks of ch09's cameras_80 frame, 81 fill steps
     gpu_tracker.py              blob prep, centroid tracker and paint on the GPU, from ch06's run table (--labeller ch06)
     source/                     downloaded footage (gitignored)
   build/
@@ -380,8 +381,8 @@ v1's four in `out/chain_v1/`.
 | `final_chain_iso_landscape_kokoro_paced.mp4` | 1920x1080 | 2.5D | Kokoro `am_adam`, paced | 278.4 s |
 | `share/chain_v5_iso_vertical_kokoro_small.mp4` | 1080x1920 | 2.5D | the same, phone copy (22.2 MB) | 278.4 s |
 | `share/chain_v5_iso_landscape_kokoro_small.mp4` | 1920x1080 | 2.5D | the same, phone copy (19.7 MB) | 278.4 s |
-| `final_chain_iso_gl_{vertical,landscape}_adam.mp4` | both | 2.5D | ElevenLabs "Adam", `eleven_v3`, paced (section 13) | 342.0 s |
-| `share/chain_v5_iso_gl_{vertical,landscape}_adam_small.mp4` | both | 2.5D | the same, phone copies (23 / 21 MB) | 342.0 s |
+| `final_chain_iso_gl_{vertical,landscape}_adam.mp4` | both | 2.5D | ElevenLabs "Adam", `eleven_v3`, paced (section 13) | 354.4 s |
+| `share/chain_v5_iso_gl_{vertical,landscape}_adam_small.mp4` | both | 2.5D | the same, phone copies (24 / 22 MB) | 354.4 s |
 
 ### v5: tiles, like for like (278.4 s)
 
@@ -934,8 +935,34 @@ uv run build/assemble.py --cut chain --look iso --layout vertical --voice adam \
   starts) and the second "Two" (the pills). Whisper hears the new text
   word for word, and the join of the two takes ("megapixels. | The
   budget") is a step of one semitone (87.6 to 82.9 Hz).
-- Length: Adam reads slower. Paced narration 321.9 s against Kokoro's
-  258.4 s; the cut is 342.0 s (5:42), over the five minutes v4 allowed.
+- A camera network in the intro (the user, 2026-12-08: an ordinary
+  camera never troubles the CPU; show a case where the whole CPU is the
+  bottleneck). i1's middle now reads "Now guard a whole site: eighty
+  full HD cameras around it, all streaming to one server. Together: a
+  hundred sixty-six megapixels, every thirty-three milliseconds. All
+  sixteen CPU threads together need thirty-nine. Our test frame is half
+  that size, and one core needs two hundred twenty-five."
+  - Measured first: ch09's benchmark got `cameras_N` scenes (N drone
+    masks at 1080 x 1920 in one frame). 16 threads need 20.2 / 25.4 /
+    32.0 / 38.7 ms at 39 / 50 / 64 / 80 cameras, the GPU 1.96 to
+    4.03 ms on the card (ch09's README, "39 cameras in one frame").
+  - `scenes/chain/site.py` draws the site in the 3D look: plate, fence,
+    80 cameras, the machine at rest as the server, a pulse from every
+    camera. It is an illustration and says so on screen.
+  - The wall beside it is real: `assets/make_camera_wall.py` draws the
+    80 masks of the measured frame (SHA-1 checked against the session)
+    and `numbers.py` checks that the wall is that session's.
+  - The 16-thread bar runs for 0.8 s to 38.7 ms (in real time it is one
+    frame). The one-core stopwatch on the test frame is as before, so
+    the meter's CPU tick stays at 225 ms and no later clip changed.
+    Under the test card, small: "CPU, 16 threads: 21 ms".
+  - Cue words said twice need their count: "Two" and "size" are second
+    occurrences now, "All" too.
+  - Three new takes (403 credits); the takes before are in
+    `out/adam_v5_chain_raw_i1_v2/`. Whisper hears the text word for
+    word; every pause is the asked length.
+- Length: Adam reads slower. Paced narration 334.3 s against Kokoro's
+  258.4 s; the cut is 354.4 s (5:54), over the five minutes v4 allowed.
   `assemble.py` warns about it and does not fail without `--strict`.
 - One scene needed a change: `r12_pieces` fades its label dots 0.5 s
   after "label" starts, and Adam says the word in 0.41 s, which left

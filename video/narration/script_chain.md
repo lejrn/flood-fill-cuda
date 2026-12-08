@@ -62,8 +62,9 @@ git history.
 ## The idea
 
 A drone show opens the video. A frame that small takes the compiled CPU
-under a millisecond, but at 81 Mpx it needs 225 ms against a 33 ms
-budget. So where does the GPU win? The video earns each
+under a millisecond. But 80 full HD cameras around a site make 166 Mpx
+every 33 ms, and all 16 CPU threads need 39 ms for that; on the 81 Mpx
+test frame one core needs 225 ms against the 33 ms budget. So where does the GPU win? The video earns each
 answer:
 
 - **Size** (act 1): one giant blob, the 64 Mpx test square. One block,
@@ -139,7 +140,7 @@ A camera films a drone show; a filter turns each drone into a white blob. Count 
 ## beat i1_compare
 
 ```text
-A frame this small is easy for the CPU: under one millisecond. Now make the frame much bigger: eighty-one megapixels. The budget stays thirty-three milliseconds, but the CPU needs two hundred twenty-five. Where does the GPU win? Two places: size and count.
+A frame this small is easy for the CPU: under one millisecond. Now guard a whole site: eighty full HD cameras around it, all streaming to one server. Together: a hundred sixty-six megapixels, every thirty-three milliseconds. All sixteen CPU threads together need thirty-nine. Our test frame is half that size, and one core needs two hundred twenty-five. Where does the GPU win? Two places: size and count.
 ```
 
 - Changed: "one point three seconds" (v4) becomes "over a fifth of a
@@ -158,6 +159,18 @@ A frame this small is easy for the CPU: under one millisecond. Now make the fram
   megapixels, same thirty-three milliseconds. The CPU needs over a fifth
   of a second." Now both times are said in milliseconds, "keeps up" has
   its number, and the budget is named. "Compiled" is no longer spoken.
+- A camera network, 2026-12-08 (the user: one ordinary camera never
+  troubles the CPU, so where does a frame this big come from, and when
+  is the whole CPU too slow?). The middle of the beat now builds a site
+  guarded by 80 full HD cameras that stream to one server: 166 Mpx
+  every 33 ms, measured as one frame (ch09, `cameras_80`): all 16 CPU
+  threads need 38.7 ms. The test frame is half that size, and its
+  one-core 225 ms still feeds the meter's CPU tick. Before: "Now make
+  the frame much bigger: eighty-one megapixels. The budget stays
+  thirty-three milliseconds, but the CPU needs two hundred twenty-five."
+  The site is an illustration (said on screen); the wall beside it is
+  the measured frame's 80 masks. Proposal and both variants:
+  `chain_v5_intro_cameras_proposal.md`.
 
 ## beat r00_zoom
 

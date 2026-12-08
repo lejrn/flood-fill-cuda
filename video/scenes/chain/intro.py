@@ -9,15 +9,22 @@ frame START, so its one loop (frame 239 to 0) lands in the quiet between
 the meter and the drone card.
 i1: a drone frame is easy for the compiled CPU code: a measured card
 with the CPU's bar (labels only, `drone_cpu_ms`) against the 33 ms line
-and the GPU as "?", as on the 81 Mpx card (v5: no kernel-time GPU win
-on small frames before r02's "the CPU still wins"). "Now make the frame
-much bigger" freezes and dims the drone panels; at "eighty-one" the card
-swaps to the 81 Mpx test frame (transposed, as every frame floor from
-r07 on); "The budget stays" pulses the meter and the card's line
-together; a CPU stopwatch runs in real time past 33 ms to the CPU's
-labels-only time (`njit_ms`, 225 ms) beside "GPU ?", stopping as "two
-hundred twenty-five" starts, where the
-card's budget label pulses red (over budget); then its end flies onto
+and the GPU as "?" (v5: no kernel-time GPU win on small frames before
+r02's "the CPU still wins"). "Now guard a whole site" takes the footage
+away and builds a camera network in the 3D look (`site.Site`, an
+illustration): a fenced site, 80 cameras on the fence, the video's CPU
+and GPU boards as the server, a pulse from every camera to it.
+"Together" opens the wall: the measured frame of those 80 cameras
+(`assets/cameras_wall`, ch09's `cameras_80`), filling as the frames
+arrive, "80 x 1080p = 166 Mpx". At "All sixteen CPU threads" a bar runs
+past the 33 ms line to the measured 38.7 ms and turns red. "Our test
+frame is half that size" swaps the wall for the 81 Mpx test frame's
+card (transposed, as every frame floor from r07 on); the one-core
+stopwatch runs in real time past 33 ms to the CPU's labels-only time
+(`njit_ms`, 225 ms) beside "GPU ?", stopping as "two hundred
+twenty-five" starts, where the card's budget label pulses red; a small
+line says what 16 threads need on that frame (21 ms, inside the
+budget); then the bar's end flies onto
 the meter as the grey CPU tick. "Two places" clears the stage
 and brings the scoreboard strip's two open pills; the clip ends on
 exactly `chain_state(2)` (goal meter + strip), the first picture of
@@ -35,14 +42,15 @@ import os
 from pathlib import Path
 
 import numpy as np
-from manim import (DOWN, DR, LEFT, RIGHT, UP, UR, DashedLine, FadeIn, FadeOut, GrowFromEdge, Indicate, Line,
-                   Rectangle, ReplacementTransform, RoundedRectangle, VGroup, config)
+from manim import (DOWN, DR, LEFT, RIGHT, UP, UR, DashedLine, FadeIn, FadeOut, GrowFromEdge, Indicate, LaggedStart,
+                   Line, Rectangle, ReplacementTransform, RoundedRectangle, VGroup, config)
 
 from narration.common import read_words
 from scenes.chain import geo
 from scenes.chain import numbers as nb
 from scenes.chain import overlays as ov
 from scenes.chain.base import BREATH
+from scenes.chain.site import Site
 from scenes.chain.state import chain_state, nums, picture
 from scenes.panes.geometry import Box
 from scenes.panes.middle_strip import load_image
@@ -53,18 +61,23 @@ from scenes.style import (ASSETS, BG, GREY, GRID, INK, INK_SOFT, OUT, RED_PX, TE
                           is_vertical, voice)
 
 GAP = 0.4               # silence between the two beats inside this clip (assembly)
-DIM_TO = 0.4            # the drone panels' brightness after "Now make the frame much bigger"
+DIM_TO = 0.4            # the site's brightness once the test frame's card has the stage
 START = 18              # the footage's first frame: its loop then falls at about 8.5 s, not at "On"
 VALUE_SIZE = 16         # the cards' values (the names stay at 13)
 CAMERA, FILTER, COUNT, CARD = 0, 1, 2, 3     # panel slots, in reading order
+WALL = 4                                     # the camera wall and the test frame's card (i1's second half)
+RUN16_S = 0.8           # the 16-thread bar's run to its measured time, seconds (38.7 ms is one frame)
 
 if is_vertical():
     # s_intro's 2 x 2 grid fits under the goal meter as it is
-    CENTRES = CENTRES_V
+    # the site takes the top row, the wall the middle of the bottom row
+    CENTRES = (*CENTRES_V, (0.0, CENTRES_V[2][1]))
+    SITE_C, SITE_WH = (0.0, CENTRES_V[0][1] + 0.15), (7.4, 4.7)
 else:
     # s_intro's 1 x 4 row, lowered so its top clears the goal meter (top right)
-    # with a visible gap
-    CENTRES = tuple((x, 0.0) for x in (-5.1, -1.7, 1.7, 5.1))
+    # with a visible gap; the site takes the first three slots, the wall the last
+    CENTRES = (*((x, 0.0) for x in (-5.1, -1.7, 1.7, 5.1)), (5.1, 0.0))
+    SITE_C, SITE_WH = (-1.8, 0.1), (9.6, 5.6)
 
 
 def ms_text(ms: float) -> str:
@@ -112,7 +125,8 @@ class MsCard(VGroup):
 
     BAR_H = 0.13
 
-    def __init__(self, centre: np.ndarray, width: float, max_ms: float, rows: list, budget_ms: float):
+    def __init__(self, centre: np.ndarray, width: float, max_ms: float, rows: list, budget_ms: float,
+                 value_size: int = VALUE_SIZE):
         super().__init__()
         h = 0.56 + 0.48 * len(rows)
         self.box = RoundedRectangle(corner_radius=0.08, width=width, height=h, stroke_color=GRID, stroke_width=1.5,
@@ -139,7 +153,7 @@ class MsCard(VGroup):
         self.names, self.values, self.bars = VGroup(), [], []
         for (name, ms), y in zip(rows, y_rows):
             nm = ov.lbl(name, 13, INK_SOFT).move_to([self.x0, y, 0], aligned_edge=LEFT)
-            val = Readout("?" if ms is None else ms_text(ms), VALUE_SIZE, INK_SOFT if ms is None else INK,
+            val = Readout("?" if ms is None else ms_text(ms), value_size, INK_SOFT if ms is None else INK,
                           np.array([self.x1, y, 0]))
             self.names.add(nm)
             self.values.append(val)
@@ -305,39 +319,120 @@ class Intro(BeatScene):
         dcard.add(cpu_bar, cpu_ms)
         self.play(GrowFromEdge(cpu_bar, LEFT), FadeIn(cpu_ms), run_time=fr(8))
 
-        # ================= "Now make the frame much bigger": the drone panels freeze and dim =================
+        # ================= "Now guard a whole site": the footage gives way to the site =================
         self.until(cue("i1_compare", "Now"))
         for r in (sky, mask, gpu):
             r.stop()
         counter.clear_updaters()
-        dims = [self.dimmer(c) for c in (CAMERA, FILTER, COUNT)]
-        self.play(FadeOut(drone_img), FadeOut(cap3), FadeOut(dcard), *[FadeIn(m) for m in dims],
-                  run_time=fr(6))
+        old = [sky, mask, gpu, counter, box0, box1, box2, box3, cap0, cap1, cap2, drone_img, cap3, dcard]
+        self.play(*[FadeOut(m) for m in old], run_time=fr(5))
+        self.remove(*old)
+        cams = int(n["cam_n"])
+        site = Site(np.array([*SITE_C, 0.0]), SITE_WH, cams)
+        self.play(FadeIn(site.plate), FadeIn(site.fence), run_time=fr(5))
 
-        # ================= "eighty-one megapixels": the test frame card =================
-        self.until(cue("i1_compare", "eighty-one"))
+        # ================= "eighty full HD cameras around it": they appear along the fence =================
+        self.until(cue("i1_compare", "eighty"))
+        y_cap = SITE_C[1] - SITE_WH[1] / 2 - 0.22
+        cap_site = VGroup(ov.lbl(f"{cams} cameras, full HD", CAP_FONT, INK_SOFT).move_to([SITE_C[0], y_cap, 0]),
+                          ov.lbl("an illustration: no such network was filmed", CAP_FONT - 3, INK_SOFT)
+                          .move_to([SITE_C[0], y_cap - 0.24, 0]))
+        frames = max(6, int((cue("i1_compare", "all") - self.elapsed() - 0.2) * 15))
+        self.play(LaggedStart(*[FadeIn(c, shift=UP * 0.08) for c in site.cameras], lag_ratio=0.05),
+                  FadeIn(site.drones), FadeIn(cap_site), run_time=fr(frames))
+        site.fly()
+
+        # ================= "all streaming to one server" =================
+        self.until(cue("i1_compare", "all"))
+        self.play(*[FadeIn(m) for m in site.server.mobs()], run_time=fr(5))
+        self.until(cue("i1_compare", "streaming"))
+        self.play(FadeIn(site.links), FadeIn(site.pulses), run_time=fr(4))
+        site.stream()
+
+        # ================= "Together": the wall, the frame the cameras make =================
+        self.until(cue("i1_compare", "Together"))
+        cw = self.centre(WALL)
+        wall = Replay("cameras_wall", Box(cw[0] - PW / 2, cw[0] + PW / 2, cw[1] - PH / 2, cw[1] + PH / 2),
+                      fit_wh=(PW - 0.08, PH - 1.28), loop=False)
+        wall.image.move_to(cw + np.array([0, PH / 2 - wall.image.height / 2, 0]))
+        wbox = Rectangle(width=wall.image.width + 0.04, height=wall.image.height + 0.04, stroke_width=1.5,
+                         stroke_color=GRID, fill_opacity=0).move_to(wall.image)
+        self.play(FadeIn(wbox), FadeIn(wall), run_time=fr(4))
+        # a camera's frame lands on the wall as its pulses arrive: all of
+        # them are in by the end of "megapixels"
+        t0, t1 = self.elapsed(), cue("i1_compare", "megapixels", end=True)
+
+        def fill(m, dt, scene=self, t0=t0, t1=t1, cams=cams):
+            m.show(int(round(cams * min(max((scene.elapsed() - t0) / (t1 - t0), 0.0), 1.0))))
+
+        wall.add_updater(fill)
+        self.until(t1)
+        wall.clear_updaters()
+        wall.show(cams)
+        capw = self.caption(f"{cams} x 1080p = {n['cam_px'] / 1e6:.0f} Mpx", WALL, sub="the frame that was measured")
+        self.play(FadeIn(capw), run_time=fr(5))
+
+        # ================= "every thirty-three milliseconds": the budget =================
+        self.until(cue("i1_compare", "thirty-three"))
+        self.play(Indicate(meter[1], color=TEAL, scale_factor=1.12), run_time=fr(9))
+
+        # ================= "All sixteen CPU threads together need thirty-nine" =================
+        self.until(cue("i1_compare", "All", 2))
+        cam16 = n["cam_cpu16_ms"]
+        tcard = MsCard(self.card_centre(WALL, 1), PW - 0.12, cam16 * 1.15, [("CPU, 16 threads", 0.0)], budget,
+                       value_size=14)
+        tval = tcard.values[0]
+        tcard.remove(tval)
+        self.play(FadeIn(tcard), run_time=fr(5))
+        # the bar runs to the measured time as the number is said (slowed:
+        # in real time 38.7 ms is one frame); it turns red past the budget
+        t_stop = cue("i1_compare", "thirty-nine")
+        t_go = max(self.elapsed() + 0.1, t_stop - RUN16_S)
+
+        def run16(m, dt, scene=self, card=tcard, t_go=t_go, t_stop=t_stop):
+            ms = cam16 * min(max((scene.elapsed() - t_go) / (t_stop - t_go), 0.0), 1.0)
+            col = RED_PX if ms > budget else INK
+            card.values[0].set(f"{int(ms * 10) / 10:.1f} ms", col)     # one decimal all the way, as it ends
+            card.set_bar(0, ms, col)
+
+        self.until(t_go - fr(2))
+        tval.set("0.0 ms", INK)
+        tcard.add(tval)
+        self.play(FadeIn(tval), run_time=fr(2))
+        tval.add_updater(run16)
+        self.until(t_stop)
+        tval.clear_updaters()
+        tcard.values[0].set(ms_text(cam16), RED_PX)
+        tcard.set_bar(0, cam16, RED_PX)
+        self.play(Indicate(tcard.budget[-1], color=RED_PX, scale_factor=1.2), run_time=fr(6))
+
+        # ================= "Our test frame is half that size": the test frame's card =================
+        self.until(cue("i1_compare", "Our"))
+        veil = Rectangle(width=SITE_WH[0] + 0.3, height=SITE_WH[1] + 1.0, stroke_width=0, fill_color=BG,
+                         fill_opacity=1 - DIM_TO).move_to([SITE_C[0], SITE_C[1] - 0.25, 0])
+        veil.set_z_index(ov.Z_OVER - 20)
+        self.play(FadeOut(wall), FadeOut(wbox), FadeOut(capw), FadeOut(tcard), FadeIn(veil), run_time=fr(5))
+        self.remove(wall, wbox, capw, tcard)
         # the 900 px frame transposed (state.picture): the orientation of
         # every frame floor from r07 on
         red = load_image(picture("red"))
         red.scale_to_fit_width(PW)
-        red.move_to(self.centre(CARD) + np.array([0, PH / 2 - PW / 2, 0]))
-        cap3b = self.caption(f"{n['n_pixels'] / 1e6:.0f} Mpx", CARD, sub=f"test frame, {int(n['n_blobs']):,} blobs")
+        red.move_to(cw + np.array([0, PH / 2 - PW / 2, 0]))
+        cap3b = self.caption(f"{n['n_pixels'] / 1e6:.0f} Mpx", WALL, sub=f"test frame, {int(n['n_blobs']):,} blobs")
+        # every core on this frame is inside the budget: said in small type
+        note = ov.lbl(f"CPU, 16 threads: {n['frame_cpu16_ms']:.0f} ms", CAP_FONT - 3, INK_SOFT)
+        note.move_to(cap3b[-1].get_center() + DOWN * 0.24)
         njit = n["njit_ms"]
-        bcard = MsCard(self.card_centre(CARD, 2), PW - 0.12, njit * 1.1,
-                       [("CPU", 0.0), ("GPU", None)], budget)
+        bcard = MsCard(self.card_centre(WALL, 2), PW - 0.12, njit * 1.1,
+                       [("CPU, one core", 0.0), ("GPU", None)], budget)
         # the CPU value stays hidden until its stopwatch starts (a static
         # "0.00 ms" would read like a measured result)
         cpu_val = bcard.values[0]
         bcard.remove(cpu_val)
-        self.play(FadeIn(red), FadeIn(cap3b), FadeIn(bcard), run_time=fr(7))
+        self.play(FadeIn(red), FadeIn(cap3b), FadeIn(note), FadeIn(bcard), run_time=fr(6))
 
-        # ================= "The budget stays": one budget, on the meter and the card =================
-        self.until(cue("i1_compare", "budget"))
-        self.play(Indicate(meter[1], color=TEAL, scale_factor=1.12),
-                  Indicate(bcard.budget[-1], color=TEAL, scale_factor=1.3), run_time=fr(9))
-
-        # ================= the CPU stopwatch, real time, to the CPU's labels-only time =================
-        # it stops as the number starts ("the CPU needs two hundred twenty-five": 225 ms)
+        # ================= the one-core stopwatch, real time, to the CPU's labels-only time =================
+        # it stops as the number starts ("one core needs two hundred twenty-five": 225 ms)
         t_stop = cue("i1_compare", "two")
         t_go = max(self.elapsed() + 0.1, t_stop - njit / 1000)
 
@@ -379,6 +474,7 @@ class Intro(BeatScene):
         # ================= "Two places": clear the stage, then the two open pills =================
         # ("two" is also the first word of the CPU's time, so the cue is "Two", second time)
         self.until(cue("i1_compare", "Two", 2))
+        site.stop()
         keep = {id(meter), id(tick[0]), id(tick[1])}
         gone = [m for m in self.mobjects if id(m) not in keep]
         self.play(*[FadeOut(m) for m in gone], run_time=fr(6))
@@ -387,8 +483,9 @@ class Intro(BeatScene):
         # both pills come in together (one text change); each pulses on its word
         pills = ov.score_strip(self.G, (None, "?", "?")).submobjects
         self.play(*[FadeIn(p, shift=DOWN * 0.1) for p in pills], run_time=fr(6))
-        for p, word in zip(pills, ("size", "count")):
-            self.until(cue("i1_compare", word))
+        # ("size" is also said of the test frame: "half that size")
+        for p, word, k in zip(pills, ("size", "count"), (2, 1)):
+            self.until(cue("i1_compare", word, k))
             self.play(Indicate(p[1], color=INK, scale_factor=1.15), run_time=fr(8))
 
         # ================= the seam: exactly chain_state(2) =================

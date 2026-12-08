@@ -1,8 +1,9 @@
 # Chain cut v5: a camera network in the intro (proposal)
 
-Status: proposal, 2026-12-08. Nothing is built or voiced yet. Two
-variants: 39 cameras (one core misses the budget) and 80 cameras (all
-16 threads miss it). The user picks.
+Status: built, 2026-12-08. The user picked variant B (80 cameras), and
+it is in the cut (video 0.13.0; HANDOFF section 13). Against the shots
+below: the frames do not fly into the wall, the wall's cells fill as
+the pulses arrive; the beat grew by 12.4 s, not 9.
 
 ## Why
 

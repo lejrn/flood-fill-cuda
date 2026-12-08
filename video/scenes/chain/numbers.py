@@ -96,7 +96,11 @@ OWN_LAUNCHES = {"two": "ch02_global_2x256", "c4": "ch03_multi_48x256_c4", "c8": 
 T7 = R / "ch07_gpu_1blob_tiles" / "benchmark_results" / "tiles_20261016T064724Z.json"
 D8 = R / "ch08_gpu_nblob_tiles" / "benchmark_results" / "dense_20261016T054922Z.json"
 W8 = R / "ch08_gpu_nblob_tiles" / "benchmark_results" / "waves_20261015T183401Z.json"
+C9 = R / "ch09_cpu_nthreads" / "benchmark_results"
+C9_FRAME = C9 / "ch09_20261017T233237Z.json"       # every core on the 81 Mpx frame
+C9_CAMERAS = C9 / "ch09_20261208T175349Z.json"     # every core on 80 cameras of 1080p in one frame
 VIDEO = Path(__file__).resolve().parents[2]
+CAMERA_WALL = VIDEO / "assets" / "cameras_wall" / "meta.json"
 TILES = VIDEO / "assets" / "tiles"
 TL = TILES / "ch07_tiles_20261017T160022Z.json"
 WV = TILES / "ch08_waves_20261017T160051Z.json"
@@ -686,6 +690,35 @@ def load() -> dict[str, Num]:
         f"{WV.name}:full.engine.{{{', '.join(same)}}} == V5's input_blobs.ch08 (reference); rounds, blobs == "
         "ch08's and ch08_old's; ch08_old's lattice and waves_tpb the same")
     put("wv_ok", all(wv["checks"].values()), f"{WV.name}:checks (all true)")
+
+    # ================= ch09: every CPU core (i1's camera network, the test frame's note) =================
+    c9 = _load(C9_FRAME)
+    row = next(r for r in c9["rows"] if r["scene"] == "input_blobs")
+    f = f"{C9_FRAME.name}:rows[input_blobs]"
+    put("frame_cpu16_ms", row["cells"]["ch09_labels_t16"]["ms"], f + ".cells.ch09_labels_t16.ms (16 threads, tiles)")
+    put("frame_cpu16_ok", row["all_checks_ok"] and row["shape"] == [fr["width"], fr["height"]]
+        and max(c9["settings"]["threads"]) == 16, f + ": checks, V5's frame size, 16 threads")
+    cm = _load(C9_CAMERAS)
+    row = next(r for r in cm["rows"] if r["scene"] == "cameras_80")
+    inp = cm["settings"]["inputs"]["cameras_80"]
+    f = f"{C9_CAMERAS.name}:rows[cameras_80]"
+    t16 = row["cells"]["ch09_labels_t16"]
+    put("cam_n", inp["cameras"], f"{C9_CAMERAS.name}:settings.inputs.cameras_80.cameras")
+    put("cam_w", inp["camera_size"][0], "...camera_size[0]")
+    put("cam_h", inp["camera_size"][1], "...camera_size[1]")
+    put("cam_cols", inp["cols"], "...cols")
+    put("cam_px", row["shape"][0] * row["shape"][1], f + ".shape (the frame with its 1 px gutters)")
+    put("cam_blobs", inp["n_blobs"], "...n_blobs")
+    put("cam_cpu16_ms", t16["ms"], f + ".cells.ch09_labels_t16.ms (16 threads, tiles, painting)")
+    put_list("cam_cpu16_round_ms", t16["round_medians"], f + ".cells.ch09_labels_t16.round_medians")
+    put("cam_cpu1_ms", row["cells"]["one_label"]["ms"], f + ".cells.one_label.ms (not shown)")
+    put("cam_gpu_ms", row["gpu"]["ch08_old"]["ms"], f + ".gpu.ch08_old.ms (not shown)")
+    put("cam_ok", cm["all_checks_ok"] and row["all_checks_ok"] and max(cm["settings"]["threads"]) == 16
+        and row["gpu"]["ch08_old"]["full_clocks"], f + ": every check, 16 threads, the GPU at full clocks")
+    wall = _load(CAMERA_WALL) if CAMERA_WALL.exists() else {}
+    put("cam_wall_is_measured", wall.get("session") == cm["session"] and wall.get("sha1_checked") is True
+        and wall.get("files") == [x["file"] for x in inp["frames"]] and wall.get("cols") == inp["cols"],
+        f"{CAMERA_WALL.name}: the wall's 80 masks are the session's, in its order (make_camera_wall.py)")
     return n
 
 
@@ -950,11 +983,24 @@ def facts() -> list[tuple[str, bool]]:
         ("i1 drone card: CPU 0.679 ms against the 33 ms budget, the GPU a '?' (as the 81 Mpx card): no GPU drone "
          "time in kernel time anywhere in the cut",
          card_ms(n["drone_cpu_ms"]) == "0.679 ms" and n["drone_cpu_ms"] < d["budget_ms"]),
-        ("i1 eighty-one megapixels", round(n["n_pixels"] / 1e6) == 81),
-        ("i1 the budget stays thirty-three milliseconds, but the CPU needs two hundred twenty-five (labels only, "
-         "the reset on the clock: every round 214-238 ms; stopwatch 225 ms)",
-         round(d["budget_ms"]) == 33 and 200 < min(n["njit_round_ms"]) and max(n["njit_round_ms"]) < 250
+        ("i1 eighty full HD cameras (the wall: 10 x 8, each 1080 x 1920)",
+         n["cam_n"] == 80 and (n["cam_w"], n["cam_h"]) == (1080, 1920) and n["cam_cols"] == 10 and n["cam_ok"] == 1),
+        ("i1 together: a hundred sixty-six megapixels (caption '80 x 1080p = 166 Mpx')",
+         round(n["cam_px"] / 1e6) == 166 and round(n["cam_n"] * n["cam_w"] * n["cam_h"] / 1e6) == 166),
+        ("i1 every thirty-three milliseconds", round(d["budget_ms"]) == 33),
+        ("i1 all sixteen CPU threads together need thirty-nine (38.7 ms, every round over the budget)",
+         round(n["cam_cpu16_ms"]) == 39 and card_ms(n["cam_cpu16_ms"]) == "38.7 ms"
+         and min(n["cam_cpu16_round_ms"]) > d["budget_ms"]),
+        ("i1 the wall is the measured frame's 80 cameras", n["cam_wall_is_measured"] == 1),
+        ("i1 our test frame is half that size (81 of 166 Mpx; card '81 Mpx')",
+         round(n["n_pixels"] / 1e6) == 81 and 0.45 < n["n_pixels"] / n["cam_px"] < 0.55),
+        ("i1 and one core needs two hundred twenty-five (labels only, the reset on the clock: every round "
+         "214-238 ms; stopwatch 225 ms)",
+         200 < min(n["njit_round_ms"]) and max(n["njit_round_ms"]) < 250
          and round(n["njit_ms"]) == 225 and card_ms(n["njit_ms"]) == "225 ms"),
+        ("i1 card note 'CPU, 16 threads: 21 ms' (ch09: every core on the test frame, inside the budget)",
+         f"{n['frame_cpu16_ms']:.0f} ms" == "21 ms" and n["frame_cpu16_ms"] < d["budget_ms"]
+         and n["frame_cpu16_ok"] == 1),
         ("i1 ... against the thirty-three: nearly seven times over (not spoken)",
          6.5 < d["frame_cpu_over_budget"] < 7),
         # ---- act 1
