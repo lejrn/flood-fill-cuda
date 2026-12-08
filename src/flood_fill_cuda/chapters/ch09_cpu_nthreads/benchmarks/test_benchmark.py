@@ -602,12 +602,22 @@ def test_cameras_scene_without_a_gutter_is_refused(tmp_path):
 
 def test_cameras_run_only_when_named(tmp_path, monkeypatch):
     monkeypatch.setattr(B, "SCENE_INPUTS", {})
-    monkeypatch.setattr(B, "CAMERAS", 4)
-    monkeypatch.setattr(B, "cameras_scene", lambda d: (
-        np.full((2, 2, 3), 255, np.uint8), {"cameras": 4}))
+    monkeypatch.setattr(B, "cameras_scene", lambda d, n: (
+        np.full((2, 2, 3), 255, np.uint8), {"cameras": n}))
     default = B.build_scenes(_args("--scenes", "dispatch", "--drones-dir", str(tmp_path)))
     assert not any(s[0].startswith("cameras") for s in default)
     assert not any(s[0].startswith("cameras") for s in B.build_scenes(_args("--drones-dir", str(tmp_path))))
-    named = B.build_scenes(_args("--scenes", "cameras_4", "--drones-dir", str(tmp_path)))
-    assert [(s[0], s[1], s[4]) for s in named] == [("cameras_4", "many", (8,))]
-    assert B.SCENE_INPUTS == {"cameras_4": {"cameras": 4}}
+    named = B.build_scenes(_args("--scenes", "cameras_4", "cameras_6", "--drones-dir", str(tmp_path)))
+    assert [(s[0], s[1], s[4]) for s in named] == [("cameras_4", "many", (8,)), ("cameras_6", "many", (8,))]
+    assert B.SCENE_INPUTS == {"cameras_4": {"cameras": 4}, "cameras_6": {"cameras": 6}}
+
+
+def test_camera_grid_is_full_and_near_square():
+    """39 cameras keep the measured 13 x 3 wall; no count leaves a slot
+    empty (an empty slot would be megapixels no camera sent)."""
+    assert B.camera_cols(39) == 13
+    assert B.camera_cols(64) == 8
+    assert B.camera_cols(50) == 10
+    assert B.camera_cols(80) == 10
+    for n in (39, 50, 64, 80):
+        assert n % B.camera_cols(n) == 0

@@ -17,10 +17,11 @@ Scenes (bench_v5's, plus the serpentine):
                    (--drones-dir), 8-conn labels per frame
   dispatch_1x1     a 1 x 1 red image, one blob and labels (CPU only):
                    the fixed cost of a call
-  cameras_39       only when named in --scenes: 39 cameras of 1080p in
-                   one frame (cameras_scene: 39 drone masks, each scaled
-                   from 576 x 1024 to 1080 x 1920, side by side with a
-                   1 px white gutter; 81.0 Mpx, 8-conn labels). It is
+  cameras_N        only when named in --scenes (cameras_39,
+                   cameras_64, ...): N cameras of 1080p in one frame
+                   (cameras_scene: N drone masks, each scaled from
+                   576 x 1024 to 1080 x 1920, side by side with a 1 px
+                   white gutter, 8-conn labels). cameras_39 is 81.0 Mpx:
                    the 81 Mpx frame as a network of ordinary cameras
 
 CPU cells (one blob; "on" = reset on the clock, like ch07 and ch08):
@@ -214,6 +215,7 @@ import hashlib
 import json
 import math
 import platform
+import re
 import resource
 import statistics
 import subprocess
@@ -243,8 +245,8 @@ MASK_DIR = os.path.join(REPO, "video", "assets", "drones_mask")
 
 CAMERAS = 39                    # 39 x 2.07 Mpx: the 81 Mpx frame as 1080p cameras
 CAMERA_SIZE = (1080, 1920)      # one camera, (width, height): the drone footage is upright
-CAMERA_COLS = 13                # 13 x 3 cameras
 CAMERA_GUTTER = 1               # white pixels between two cameras: no blob crosses
+CAMERAS_RE = re.compile(r"cameras_(\d+)$")
 SCENE_INPUTS = {}               # what a scene built from files was made of (the session records it)
 
 THREADS = (1, 2, 4, 8, 16)
@@ -549,14 +551,28 @@ def mask_image(path):
     return np.ascontiguousarray(np.transpose(img, (1, 0, 2)))
 
 
-def cameras_scene(mask_dir, n=CAMERAS, cols=CAMERA_COLS, size=CAMERA_SIZE,
+def camera_cols(n, size=CAMERA_SIZE, gutter=CAMERA_GUTTER):
+    """Cameras to a row: the divisor of n whose full grid is nearest a
+    square (39 -> 13 x 3, 64 -> 8 x 8), so no slot stays empty."""
+    cw, ch = size
+
+    def skew(cols):
+        w = cols * (cw + gutter) - gutter
+        h = (n // cols) * (ch + gutter) - gutter
+        return max(w, h) / min(w, h)
+    return min((c for c in range(1, n + 1) if n % c == 0), key=skew)
+
+
+def cameras_scene(mask_dir, n=CAMERAS, cols=None, size=CAMERA_SIZE,
                   gutter=CAMERA_GUTTER):
     """n cameras in one frame: n drone masks, spread evenly over the
     folder's frames, each scaled to `size` (nearest neighbour, so a
-    mask stays pure red on white), laid out `cols` to a row with
-    `gutter` white pixels between neighbours. Returns (img[x, y], what
-    it was made of). A blob never crosses a gutter, so the frame must
-    hold exactly the cameras' blobs: checked here, off every clock."""
+    mask stays pure red on white), laid out `cols` to a row (default
+    camera_cols) with `gutter` white pixels between neighbours. Returns
+    (img[x, y], what it was made of). A blob never crosses a gutter, so
+    the frame must hold exactly the cameras' blobs: checked here, off
+    every clock."""
+    cols = cols or camera_cols(n, size, gutter)
     names = sorted(f for f in os.listdir(mask_dir)
                    if f.startswith("frame_") and f.endswith(".png"))
     if len(names) < n:
@@ -968,13 +984,15 @@ def build_scenes(args):
             img = np.ascontiguousarray(img[:w, :h])
             name = f"input_blobs_crop_{w}x{h}"
         out.append((name, "many", img, None, (8,)))
-    name = f"cameras_{CAMERAS}"
-    if args.scenes and name in args.scenes:
-        # only when asked for: the 81 Mpx frame as a camera network
+    for name in args.scenes or ():
+        m = CAMERAS_RE.match(name)
+        if not m:
+            continue
+        # only when asked for: a frame of N cameras (39: the 81 Mpx one)
         d = args.drones_dir or MASK_DIR
         if not os.path.isdir(d):
             raise RuntimeError(f"{name}: no mask folder at {d}")
-        img, SCENE_INPUTS[name] = cameras_scene(d)
+        img, SCENE_INPUTS[name] = cameras_scene(d, n=int(m.group(1)))
         out.append((name, "many", img, None, (8,)))
     if want("dispatch"):
         # the fixed cost of a call (CPU only): checks, the thread count,
@@ -2293,8 +2311,8 @@ def build_parser():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--scenes", nargs="*", default=None,
                     help="only these (sq_256 sq_8000_center serpentine_256 "
-                         "input_blobs drones dispatch; cameras_39 runs "
-                         "only when named here)")
+                         "input_blobs drones dispatch; cameras_N, e.g. "
+                         "cameras_39, runs only when named here)")
     ap.add_argument("--threads", nargs="*", type=int, default=list(THREADS))
     ap.add_argument("--sq-size", type=int, default=8000)
     ap.add_argument("--crop", nargs=2, type=int, default=None,
