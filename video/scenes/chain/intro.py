@@ -7,15 +7,16 @@ blob counter under it), and at "thirty-three" the chain's goal meter
 ("budget 33 ms"), which stays for the whole cut. The footage starts at
 frame START, so its one loop (frame 239 to 0) lands in the quiet between
 the meter and the drone card.
-i1: on a drone frame the compiled CPU code keeps up: a measured card
+i1: a drone frame is easy for the compiled CPU code: a measured card
 with the CPU's bar (labels only, `drone_cpu_ms`) against the 33 ms line
 and the GPU as "?", as on the 81 Mpx card (v5: no kernel-time GPU win
-on small frames before r02's "the CPU still wins"). "Scale up" freezes
-and dims the drone panels; at "eighty-one" the card swaps to the 81 Mpx
-test frame (transposed, as every frame floor from r07 on); "same
-thirty-three" pulses the meter and the card's line together; a CPU
-stopwatch runs in real time past 33 ms to the CPU's labels-only time
-(`njit_ms`, 225 ms) beside "GPU ?", stopping at "second", where the
+on small frames before r02's "the CPU still wins"). "Now make the frame
+much bigger" freezes and dims the drone panels; at "eighty-one" the card
+swaps to the 81 Mpx test frame (transposed, as every frame floor from
+r07 on); "The budget stays" pulses the meter and the card's line
+together; a CPU stopwatch runs in real time past 33 ms to the CPU's
+labels-only time (`njit_ms`, 225 ms) beside "GPU ?", stopping as "two
+hundred twenty-five" starts, where the
 card's budget label pulses red (over budget); then its end flies onto
 the meter as the grey CPU tick. "Two places" clears the stage
 and brings the scoreboard strip's two open pills; the clip ends on
@@ -52,7 +53,7 @@ from scenes.style import (ASSETS, BG, GREY, GRID, INK, INK_SOFT, OUT, RED_PX, TE
                           is_vertical, voice)
 
 GAP = 0.4               # silence between the two beats inside this clip (assembly)
-DIM_TO = 0.4            # the drone panels' brightness after "Scale up"
+DIM_TO = 0.4            # the drone panels' brightness after "Now make the frame much bigger"
 START = 18              # the footage's first frame: its loop then falls at about 8.5 s, not at "On"
 VALUE_SIZE = 16         # the cards' values (the names stay at 13)
 CAMERA, FILTER, COUNT, CARD = 0, 1, 2, 3     # panel slots, in reading order
@@ -285,7 +286,7 @@ class Intro(BeatScene):
         self.play(FadeIn(meter, shift=DOWN * 0.15), run_time=fr(7))
 
         # ================= i1: the drone frame card =================
-        self.until(cue("i1_compare", "On"))
+        self.until(cue("i1_compare", "A"))
         drone_img = load_image(ASSETS / "drones_mask" / "frame_000.png")
         drone_img.scale(min(PW / drone_img.width, PH / drone_img.height)).move_to(self.centre(CARD))
         box3 = self.frame_box(CARD)
@@ -304,8 +305,8 @@ class Intro(BeatScene):
         dcard.add(cpu_bar, cpu_ms)
         self.play(GrowFromEdge(cpu_bar, LEFT), FadeIn(cpu_ms), run_time=fr(8))
 
-        # ================= "Scale up": the drone panels freeze and dim =================
-        self.until(cue("i1_compare", "Scale"))
+        # ================= "Now make the frame much bigger": the drone panels freeze and dim =================
+        self.until(cue("i1_compare", "Now"))
         for r in (sky, mask, gpu):
             r.stop()
         counter.clear_updaters()
@@ -330,14 +331,14 @@ class Intro(BeatScene):
         bcard.remove(cpu_val)
         self.play(FadeIn(red), FadeIn(cap3b), FadeIn(bcard), run_time=fr(7))
 
-        # ================= "same thirty-three": one budget, on the meter and the card =================
-        self.until(cue("i1_compare", "thirty-three"))
+        # ================= "The budget stays": one budget, on the meter and the card =================
+        self.until(cue("i1_compare", "budget"))
         self.play(Indicate(meter[1], color=TEAL, scale_factor=1.12),
                   Indicate(bcard.budget[-1], color=TEAL, scale_factor=1.3), run_time=fr(9))
 
         # ================= the CPU stopwatch, real time, to the CPU's labels-only time =================
-        # it stops as "second" starts ("over a fifth of a second": 225 ms)
-        t_stop = cue("i1_compare", "second")
+        # it stops as the number starts ("the CPU needs two hundred twenty-five": 225 ms)
+        t_stop = cue("i1_compare", "two")
         t_go = max(self.elapsed() + 0.1, t_stop - njit / 1000)
 
         def watch(m, dt, scene=self, card=bcard, t_go=t_go):
@@ -352,7 +353,7 @@ class Intro(BeatScene):
         bcard.add(cpu_val)
         self.play(FadeIn(cpu_val), run_time=fr(2))
         cpu_val.add_updater(watch)
-        # it stops at "second": the budget label pulses red, over budget
+        # it stops at "two hundred": the budget label pulses red, over budget
         self.until(t_stop)
         cpu_val.clear_updaters()
         # the last reading is the measured time, even when the whole-frame
@@ -376,7 +377,8 @@ class Intro(BeatScene):
                   Indicate(bcard.values[1], color=TEAL, scale_factor=1.3), run_time=fr(9))
 
         # ================= "Two places": clear the stage, then the two open pills =================
-        self.until(cue("i1_compare", "Two"))
+        # ("two" is also the first word of the CPU's time, so the cue is "Two", second time)
+        self.until(cue("i1_compare", "Two", 2))
         keep = {id(meter), id(tick[0]), id(tick[1])}
         gone = [m for m in self.mobjects if id(m) not in keep]
         self.play(*[FadeOut(m) for m in gone], run_time=fr(6))

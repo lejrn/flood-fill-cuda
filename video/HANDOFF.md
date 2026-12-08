@@ -2,7 +2,7 @@
 
 Status on 2026-10-18 (section 12, GPU rendering: 2026-11-25; section
 13, the Adam narration: 2026-12-07). On
-`main` (merged from `video-v5`), folder `video/`, version 0.12.3. Two
+`main` (merged from `video-v5`), folder `video/`, version 0.12.4. Two
 cuts of the same story: the three-pane
 cut (sections 1-10, four files below) and the chain cut (section 11, a
 "But... So" chain in three acts, size, count, then tiles, 2.5D).
@@ -380,8 +380,8 @@ v1's four in `out/chain_v1/`.
 | `final_chain_iso_landscape_kokoro_paced.mp4` | 1920x1080 | 2.5D | Kokoro `am_adam`, paced | 278.4 s |
 | `share/chain_v5_iso_vertical_kokoro_small.mp4` | 1080x1920 | 2.5D | the same, phone copy (22.2 MB) | 278.4 s |
 | `share/chain_v5_iso_landscape_kokoro_small.mp4` | 1920x1080 | 2.5D | the same, phone copy (19.7 MB) | 278.4 s |
-| `final_chain_iso_gl_{vertical,landscape}_adam.mp4` | both | 2.5D | ElevenLabs "Adam", `eleven_v3`, paced (section 13) | 339.7 s |
-| `share/chain_v5_iso_gl_{vertical,landscape}_adam_small.mp4` | both | 2.5D | the same, phone copies (23 / 21 MB) | 339.7 s |
+| `final_chain_iso_gl_{vertical,landscape}_adam.mp4` | both | 2.5D | ElevenLabs "Adam", `eleven_v3`, paced (section 13) | 342.0 s |
+| `share/chain_v5_iso_gl_{vertical,landscape}_adam_small.mp4` | both | 2.5D | the same, phone copies (23 / 21 MB) | 342.0 s |
 
 ### v5: tiles, like for like (278.4 s)
 
@@ -909,7 +909,8 @@ uv run build/assemble.py --cut chain --look iso --layout vertical --voice adam \
   into one drone", a 0.35 s pause), and a 1.1 s pause after it cut it
   off. A clause of at most two words that opens a sentence now keeps the
   voice's own pause: "Freeze." 0.35 s, "Scale up:" 0.29 s, "Now count:"
-  0.25 s. Kokoro's cut was paced without the option.
+  0.25 s. Kokoro's cut was paced without the option. ("Scale up:" left
+  the script the same day, see the i1 bullet below.)
 - `pin_pauses` picks, among the pauses near a mark, the longest one
   less 1.5 s per second it lies from the gap the voice's times give.
   Plain "longest" took the next clause's pause after "wins. So:", and
@@ -919,8 +920,22 @@ uv run build/assemble.py --cut chain --look iso --layout vertical --voice adam \
 - The takes stop on their last sound, with no air after it (the file
   ends where the last word ends, 20 to 40 dB under the peak).
   `fade_edges` ramps the last 50 ms and the first 8 ms of every take.
-- Length: Adam reads slower. Paced narration 319.6 s against Kokoro's
-  258.4 s; the cut is 339.7 s (5:40), over the five minutes v4 allowed.
+- i1 reworded (the user, 2026-12-08: the explanation at 0:12-0:27 is
+  not clear). It said "On frames this small, compiled CPU code keeps
+  up. Scale up: eighty-one megapixels, same thirty-three milliseconds.
+  The CPU needs over a fifth of a second." It now says "A frame this
+  small is easy for the CPU: under one millisecond. Now make the frame
+  much bigger: eighty-one megapixels. The budget stays thirty-three
+  milliseconds, but the CPU needs two hundred twenty-five." Both times
+  are in milliseconds, the small frame has its number, and the budget
+  is named. Two new takes (255 credits); the old ones are kept in
+  `out/adam_v5_chain_raw_i1_v1/`. In `scenes/chain/intro.py` the cues
+  moved to "Now", "budget", "two" (the stopwatch stops as the number
+  starts) and the second "Two" (the pills). Whisper hears the new text
+  word for word, and the join of the two takes ("megapixels. | The
+  budget") is a step of one semitone (87.6 to 82.9 Hz).
+- Length: Adam reads slower. Paced narration 321.9 s against Kokoro's
+  258.4 s; the cut is 342.0 s (5:42), over the five minutes v4 allowed.
   `assemble.py` warns about it and does not fail without `--strict`.
 - One scene needed a change: `r12_pieces` fades its label dots 0.5 s
   after "label" starts, and Adam says the word in 0.41 s, which left
@@ -939,8 +954,9 @@ uv run build/assemble.py --cut chain --look iso --layout vertical --voice adam \
   (up to 5 semitones, 2.3 dB). `eleven_v3` varies its delivery: takes
   run from 70 to 102 Hz in the median, and a few lines are slow and
   low ("So: size first.", "Size is won."). Largest join steps: i1
-  ("...milliseconds. | The CPU needs", 98 to 71 Hz), r08 ("its label. |
-  One bit") and r10 ("takes a tile. | Each thread").
+  ("...milliseconds. | The CPU needs", 98 to 71 Hz; those takes were
+  replaced on 2026-12-08), r08 ("its label. | One bit") and r10
+  ("takes a tile. | Each thread").
 - A GL render writes its clips to `media/chain_iso_gl/<layout>/`
   whatever the voice. The Kokoro clips of 2026-11-25 are kept in
   `media/chain_iso_gl_kokoro_paced_backup/`; to rebuild the Kokoro cut,

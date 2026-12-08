@@ -8,7 +8,7 @@ out/<out>/ in the same form with every pause after a sentence end (. ? !)
 stretched to --sentence seconds (1.125) and after a colon or semicolon to
 --clause seconds (0.56; pauses already that long are left alone; commas are
 never touched). With --lead-in N a clause of at most N words that opens a
-sentence ("Freeze.", "Scale up:") keeps the voice's own pause: said as
+sentence ("Freeze.", "Now count:") keeps the voice's own pause: said as
 the lead-in of what follows, it must not be cut off from it. Silence is inserted at the quietest point of the
 existing pause, and every later word time shifts by what was inserted,
 so the scenes' word cues stay on their words.
@@ -79,7 +79,7 @@ def pace_beat(text: str, audio: np.ndarray, sr: int, rows: list[list], sentence:
     for wi, mark in boundaries(text):
         target = sentence if mark in ".?!" else clause if mark in ":;" else 0.0
         if opens and wi + 1 - start <= lead_in:
-            # "Freeze." or "Scale up:" at the head of a sentence: the voice says
+            # "Freeze." or "Now count:" at the head of a sentence: the voice says
             # it as the lead-in of what follows, and a long pause after it cuts
             # it off from its sentence
             target = 0.0

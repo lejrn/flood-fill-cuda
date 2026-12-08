@@ -944,16 +944,18 @@ def facts() -> list[tuple[str, bool]]:
         ("i0 'Count them all, every frame': the count panel's footage is ch08's first version's labels of V5's "
          "240 drone masks (SHA-1 equal), and every count its counter shows is V5's per-frame blob count",
          n["drone_footage_ch08"] == 1 and n["drone_footage_masks_v5"] == 1 and n["drone_footage_counts_v5"] == 1),
-        ("i1 on frames this small, compiled CPU code keeps up (drone frames, labels only, worst frame 0.88 ms)",
-         n["drone_cpu_max_ms"] < d["budget_ms"] and n["drone_ok"] == 1),
+        ("i1 a frame this small is easy for the CPU: under one millisecond (drone frames, labels only, worst "
+         "frame 0.88 ms)",
+         n["drone_cpu_max_ms"] < 1.0 and n["drone_ok"] == 1),
         ("i1 drone card: CPU 0.679 ms against the 33 ms budget, the GPU a '?' (as the 81 Mpx card): no GPU drone "
          "time in kernel time anywhere in the cut",
          card_ms(n["drone_cpu_ms"]) == "0.679 ms" and n["drone_cpu_ms"] < d["budget_ms"]),
         ("i1 eighty-one megapixels", round(n["n_pixels"] / 1e6) == 81),
-        ("i1 the CPU needs over a fifth of a second (labels only, the reset on the clock: every round 214-238 ms; "
-         "stopwatch 225 ms; not a quarter)",
-         200 < min(n["njit_round_ms"]) and max(n["njit_round_ms"]) < 250 and card_ms(n["njit_ms"]) == "225 ms"),
-        ("i1 ... against the same thirty-three: nearly seven times over (not spoken)",
+        ("i1 the budget stays thirty-three milliseconds, but the CPU needs two hundred twenty-five (labels only, "
+         "the reset on the clock: every round 214-238 ms; stopwatch 225 ms)",
+         round(d["budget_ms"]) == 33 and 200 < min(n["njit_round_ms"]) and max(n["njit_round_ms"]) < 250
+         and round(n["njit_ms"]) == 225 and card_ms(n["njit_ms"]) == "225 ms"),
+        ("i1 ... against the thirty-three: nearly seven times over (not spoken)",
          6.5 < d["frame_cpu_over_budget"] < 7),
         # ---- act 1
         ("r01 twenty-four SMs", n["sm"] == 24),

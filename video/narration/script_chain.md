@@ -61,9 +61,9 @@ git history.
 
 ## The idea
 
-A drone show opens the video. On frames that small the compiled CPU
-keeps up, but at 81 Mpx it needs over a fifth of a second (225 ms)
-against a 33 ms budget. So where does the GPU win? The video earns each
+A drone show opens the video. A frame that small takes the compiled CPU
+under a millisecond, but at 81 Mpx it needs 225 ms against a 33 ms
+budget. So where does the GPU win? The video earns each
 answer:
 
 - **Size** (act 1): one giant blob, the 64 Mpx test square. One block,
@@ -139,7 +139,7 @@ A camera films a drone show; a filter turns each drone into a white blob. Count 
 ## beat i1_compare
 
 ```text
-On frames this small, compiled CPU code keeps up. Scale up: eighty-one megapixels, same thirty-three milliseconds. The CPU needs over a fifth of a second. Where does the GPU win? Two places: size and count.
+A frame this small is easy for the CPU: under one millisecond. Now make the frame much bigger: eighty-one megapixels. The budget stays thirty-three milliseconds, but the CPU needs two hundred twenty-five. Where does the GPU win? Two places: size and count.
 ```
 
 - Changed: "one point three seconds" (v4) becomes "over a fifth of a
@@ -150,9 +150,14 @@ On frames this small, compiled CPU code keeps up. Scale up: eighty-one megapixel
   only), against the 33 ms budget, and the GPU as "?", as on the 81 Mpx
   card. Caption "0.59 Mpx" / "240 frames, one session". No GPU drone
   time is shown in the cut: with the copies the CPU wins the drones.
-- "keeps up": the CPU's worst drone frame is 0.88 ms.
+- "under one millisecond": the CPU's worst drone frame is 0.88 ms.
 - Then the 81 Mpx card: the CPU stopwatch runs past 33 ms to 225 ms
-  beside a GPU "?". Its stop cue moves from "seconds" to "second".
+  beside a GPU "?". It stops as "two hundred twenty-five" starts.
+- Reworded 2026-12-08 (the user found 0:12-0:27 unclear). Before: "On
+  frames this small, compiled CPU code keeps up. Scale up: eighty-one
+  megapixels, same thirty-three milliseconds. The CPU needs over a fifth
+  of a second." Now both times are said in milliseconds, "keeps up" has
+  its number, and the budget is named. "Compiled" is no longer spoken.
 
 ## beat r00_zoom
 
