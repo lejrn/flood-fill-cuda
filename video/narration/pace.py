@@ -7,7 +7,9 @@ Reads out/<src>/ (beat wavs, words.json, timing.json), and writes
 out/<out>/ in the same form with every pause after a sentence end (. ? !)
 stretched to --sentence seconds (1.125) and after a colon or semicolon to
 --clause seconds (0.56; pauses already that long are left alone; commas are
-never touched). Silence is inserted at the quietest point of the
+never touched). With --lead-in N a clause of at most N words that opens a
+sentence ("Freeze.", "Scale up:") keeps the voice's own pause: said as
+the lead-in of what follows, it must not be cut off from it. Silence is inserted at the quietest point of the
 existing pause, and every later word time shifts by what was inserted,
 so the scenes' word cues stay on their words.
 """
@@ -67,13 +69,21 @@ def pause_at(audio: np.ndarray, sr: int, t_a: float, t_b: float, rel_db: float =
     return (a + b + 1) / 2 * HOP, (b + 1 - a) * HOP
 
 
-def pace_beat(text: str, audio: np.ndarray, sr: int, rows: list[list], sentence: float, clause: float):
+def pace_beat(text: str, audio: np.ndarray, sr: int, rows: list[list], sentence: float, clause: float,
+              lead_in: int = 0):
     words = text.split()
     wmap = word_map(words, rows)
+    start, opens = 0, True                        # where this clause starts; does it open a sentence?
     cuts = []                                     # (sample, extra seconds, row index)
     ran_on = []                                   # marks the voice did not pause at
     for wi, mark in boundaries(text):
         target = sentence if mark in ".?!" else clause if mark in ":;" else 0.0
+        if opens and wi + 1 - start <= lead_in:
+            # "Freeze." or "Scale up:" at the head of a sentence: the voice says
+            # it as the lead-in of what follows, and a long pause after it cuts
+            # it off from its sentence
+            target = 0.0
+        start, opens = wi + 1, mark in ".?!"
         if target <= 0 or wi not in wmap or wi + 1 not in wmap:
             continue
         r = wmap[wi]
@@ -122,6 +132,8 @@ def main() -> None:
     ap.add_argument("--script", default=None, help="narration file under narration/ (default script.md)")
     ap.add_argument("--sentence", type=float, default=1.125, help="pause after . ? ! (seconds)")
     ap.add_argument("--clause", type=float, default=0.56, help="pause after : ; (seconds)")
+    ap.add_argument("--lead-in", type=int, default=0,
+                    help="a clause of at most this many words that opens a sentence keeps the voice's own pause (0: off)")
     args = ap.parse_args()
 
     src, out = HERE.parent / "out" / args.src, HERE.parent / "out" / args.out
@@ -133,7 +145,8 @@ def main() -> None:
     for row in timing["beats"]:
         name = row["beat"]
         audio, sr = sf.read(str(src / f"{name}.wav"), dtype="float32")
-        paced, rows, added, ran_on = pace_beat(texts[name], audio, sr, words[name], args.sentence, args.clause)
+        paced, rows, added, ran_on = pace_beat(texts[name], audio, sr, words[name], args.sentence, args.clause,
+                                                args.lead_in)
         sf.write(out / f"{name}.wav", paced, sr)
         durations[name] = len(paced) / sr
         new_words[name] = rows
@@ -141,7 +154,8 @@ def main() -> None:
         print(f"{name:18s} {len(audio) / sr:6.2f} s -> {durations[name]:6.2f} s (+{added:.2f})"
               + ("".join(f"\n    no pause in the voice, silence cut in: {x}" for x in ran_on)))
     sf.write(out / "narration.wav", np.concatenate(joined[:-1]), sr)
-    write_timing(out, f"{timing['voice']}, paced {args.sentence}/{args.clause} s", durations, timing["gap"])
+    note = f"{timing['voice']}, paced {args.sentence}/{args.clause} s" + (f", lead-in {args.lead_in}" if args.lead_in else "")
+    write_timing(out, note, durations, timing["gap"])
     write_words(out, new_words, f"paced from {args.src}")
     print(f"total {sum(durations.values()):.1f} s of speech -> {out}")
 

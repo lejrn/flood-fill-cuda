@@ -2,7 +2,7 @@
 
 Status on 2026-10-18 (section 12, GPU rendering: 2026-11-25; section
 13, the Adam narration: 2026-12-07). On
-`main` (merged from `video-v5`), folder `video/`, version 0.12.2. Two
+`main` (merged from `video-v5`), folder `video/`, version 0.12.3. Two
 cuts of the same story: the three-pane
 cut (sections 1-10, four files below) and the chain cut (section 11, a
 "But... So" chain in three acts, size, count, then tiles, 2.5D).
@@ -380,8 +380,8 @@ v1's four in `out/chain_v1/`.
 | `final_chain_iso_landscape_kokoro_paced.mp4` | 1920x1080 | 2.5D | Kokoro `am_adam`, paced | 278.4 s |
 | `share/chain_v5_iso_vertical_kokoro_small.mp4` | 1080x1920 | 2.5D | the same, phone copy (22.2 MB) | 278.4 s |
 | `share/chain_v5_iso_landscape_kokoro_small.mp4` | 1920x1080 | 2.5D | the same, phone copy (19.7 MB) | 278.4 s |
-| `final_chain_iso_gl_{vertical,landscape}_adam.mp4` | both | 2.5D | ElevenLabs "Adam", `eleven_v3`, paced (section 13) | 341.6 s |
-| `share/chain_v5_iso_gl_{vertical,landscape}_adam_small.mp4` | both | 2.5D | the same, phone copies (23 / 21 MB) | 341.6 s |
+| `final_chain_iso_gl_{vertical,landscape}_adam.mp4` | both | 2.5D | ElevenLabs "Adam", `eleven_v3`, paced (section 13) | 339.7 s |
+| `share/chain_v5_iso_gl_{vertical,landscape}_adam_small.mp4` | both | 2.5D | the same, phone copies (23 / 21 MB) | 339.7 s |
 
 ### v5: tiles, like for like (278.4 s)
 
@@ -869,7 +869,7 @@ The Kokoro cut is unchanged and stays the cut on the project page.
 ```bash
 uv run narration/import_parts.py --src out/adam_v5_chain_raw --out adam_unpaced_chain \
     --script script_chain.md --voice "elevenlabs:Adam (bfGb7JTLUnZebZRiFYyq) eleven_v3"
-uv run narration/pace.py --src adam_unpaced_chain --out adam_chain --script script_chain.md
+uv run narration/pace.py --src adam_unpaced_chain --out adam_chain --script script_chain.md --lead-in 2
 uv run build/assemble.py --cut chain --look iso --layout vertical --voice adam \
     --render --renderer gl --nvenc --check          # and --layout landscape
 ```
@@ -903,11 +903,24 @@ uv run build/assemble.py --cut chain --look iso --layout vertical --voice adam \
   5 ms on each side of a cut that is not in silence, and prints every
   mark the voice ran through. Kokoro's paced timing is the same to the
   millisecond.
+- `--lead-in 2` (the user, 2026-12-08: "Freeze" and "Scale up" sound
+  like part of a sentence but do not flow with the rest): the voice says
+  a one or two word opener as the lead-in of what follows ("Freeze, zoom
+  into one drone", a 0.35 s pause), and a 1.1 s pause after it cut it
+  off. A clause of at most two words that opens a sentence now keeps the
+  voice's own pause: "Freeze." 0.35 s, "Scale up:" 0.29 s, "Now count:"
+  0.25 s. Kokoro's cut was paced without the option.
+- `pin_pauses` picks, among the pauses near a mark, the longest one
+  less 1.5 s per second it lies from the gap the voice's times give.
+  Plain "longest" took the next clause's pause after "wins. So:", and
+  "nearest" took the stop consonant of "up." and left 1.7 s before
+  "Scale up". Check the result from the audio alone: round every run
+  of exact zeros, the gap under -30 dB should be the pause asked for.
 - The takes stop on their last sound, with no air after it (the file
   ends where the last word ends, 20 to 40 dB under the peak).
   `fade_edges` ramps the last 50 ms and the first 8 ms of every take.
-- Length: Adam reads slower. Paced narration 321.4 s against Kokoro's
-  258.4 s; the cut is 341.6 s (5:42), over the five minutes v4 allowed.
+- Length: Adam reads slower. Paced narration 319.6 s against Kokoro's
+  258.4 s; the cut is 339.7 s (5:40), over the five minutes v4 allowed.
   `assemble.py` warns about it and does not fail without `--strict`.
 - One scene needed a change: `r12_pieces` fades its label dots 0.5 s
   after "label" starts, and Adam says the word in 0.41 s, which left

@@ -85,6 +85,7 @@ def snap_words(rows: list, audio: np.ndarray, sr: int, min_gap: float = 0.1) -> 
 PAUSE_DB = -30.0   # this voice breathes in its pauses: a pause is this far under the take's loudest frame
 MARK = re.compile(r"[.?!:;,]+$")
 LETTER = 0.04      # seconds a letter takes at least, to keep a moved word from collapsing
+FAR = 1.5          # what a pause loses, in seconds of length, per second from the voice's own gap
 
 
 def _least(word: str) -> float:
@@ -94,10 +95,11 @@ def _least(word: str) -> float:
 def pin_pauses(rows: list, audio: np.ndarray, sr: int, min_len: float = 0.08) -> tuple[list, int, int]:
     """Put each punctuation mark on the pause the voice made for it.
 
-    For a word that ends a clause, the clause's pause is the longest one
-    within 0.1 s of the gap the voice's times give, or else the longest one
-    between the word's middle and the end of the next word: the word ends
-    where the pause starts and the next word starts where it ends. Words pushed by
+    For a word that ends a clause, the clause's pause is looked for between
+    the word's middle and the end of the next word: the longest one, less
+    FAR seconds for each second it lies from the gap the voice's times
+    give. The word ends where the pause starts and the next word starts
+    where it ends. Words pushed by
     that keep their order and a least length. Returns (rows, marks pinned,
     marks with no pause: the voice ran on)."""
     runs = pauses(audio, sr, min_len=min_len, rel_db=PAUSE_DB)
@@ -108,9 +110,11 @@ def pin_pauses(rows: list, audio: np.ndarray, sr: int, min_len: float = 0.08) ->
             continue
         lo = (rows[i][1] + rows[i][2]) / 2
         hi = rows[i + 1][2] - 0.03
-        gap0, gap1 = rows[i][2] - 0.1, rows[i + 1][1] + 0.1
-        near = ([(b - a, a, b) for a, b in runs if b > max(lo, gap0) and a < min(hi, gap1)]
-                or [(b - a, a, b) for a, b in runs if b > lo and a < hi])
+        gap0, gap1 = rows[i][2], rows[i + 1][1]
+        # the longer the pause and the nearer the gap the voice's times give, the better:
+        # a stop consonant in the gap loses to the real pause just after it, and
+        # the next clause's pause, further off, loses to this one
+        near = [((b - a) - FAR * max(0.0, a - gap1, gap0 - b), a, b) for a, b in runs if b > lo and a < hi]
         if not near:
             missed += 1
             continue
