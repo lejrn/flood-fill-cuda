@@ -554,3 +554,60 @@ def test_drone_references_live_only_in_the_drone_passes(monkeypatch):
     dc, dr, ok = B.cpu_drones(frames, args)
     assert ok and "ref" not in frames[0]
     assert dc["one_label"]["per_frame_samples_ms"]
+
+
+def _mask_folder(tmp_path, n=5, w=8, h=12):
+    """n masks of w x h: mask i has one blob in a corner (touching two
+    edges, so two cameras without a gutter would join) and i dots."""
+    from PIL import Image
+    for i in range(n):
+        m = np.zeros((h, w), np.uint8)                       # [y, x]
+        m[0:2, w - 2:w] = 255
+        m[h - 2:h, 0:2] = 255
+        for d in range(i):
+            m[4, 2 * d] = 255
+        Image.fromarray(m).save(tmp_path / f"frame_{i:03d}.png")
+    return str(tmp_path)
+
+
+def test_cameras_scene_keeps_every_cameras_blobs_apart(tmp_path):
+    """The frame of n cameras: every mask scaled to the camera size,
+    red on white, a white gutter between neighbours, and exactly the
+    cameras' blobs (no blob joins its neighbour's)."""
+    d = _mask_folder(tmp_path)
+    img, meta = B.cameras_scene(d, n=4, cols=2, size=(16, 24), gutter=1)
+    assert img.shape == (2 * 16 + 1, 2 * 24 + 1, 3)
+    assert meta["source_size"] == [8, 12] and meta["rows"] == 2
+    assert [f["file"] for f in meta["frames"]] == [
+        "frame_000.png", "frame_001.png", "frame_002.png", "frame_003.png"]
+    assert [f["n_blobs"] for f in meta["frames"]] == [2, 3, 4, 5]
+    assert meta["n_blobs"] == 14
+    red = (img[..., 0] == 255) & (img[..., 1] == 0) & (img[..., 2] == 0)
+    white = img.min(axis=2) == 255
+    assert np.all(red | white)
+    assert not red[16].any() and not red[:, 24].any()        # the gutters
+    # a camera is its mask at twice the size
+    cam = B.mask_image(str(tmp_path / "frame_001.png"))
+    again = np.repeat(np.repeat(cam, 2, axis=0), 2, axis=1)
+    assert np.array_equal(img[17:33, 0:24], again)
+
+
+def test_cameras_scene_without_a_gutter_is_refused(tmp_path):
+    """Corner blobs of two neighbours touch without a gutter: the frame
+    would hold fewer blobs than its cameras, and the build stops."""
+    d = _mask_folder(tmp_path)
+    with pytest.raises(RuntimeError, match="blobs"):
+        B.cameras_scene(d, n=4, cols=2, size=(8, 12), gutter=0)
+
+
+def test_cameras_run_only_when_named(tmp_path, monkeypatch):
+    monkeypatch.setattr(B, "SCENE_INPUTS", {})
+    monkeypatch.setattr(B, "CAMERAS", 4)
+    monkeypatch.setattr(B, "cameras_scene", lambda d: (
+        np.full((2, 2, 3), 255, np.uint8), {"cameras": 4}))
+    default = B.build_scenes(_args("--scenes", "dispatch", "--drones-dir", str(tmp_path)))
+    assert not any(s[0].startswith("cameras") for s in default)
+    assert not any(s[0].startswith("cameras") for s in B.build_scenes(_args("--drones-dir", str(tmp_path))))
+    named = B.build_scenes(_args("--scenes", "cameras_4", "--drones-dir", str(tmp_path)))
+    assert [(s[0], s[1], s[4]) for s in named] == [("cameras_4", "many", (8,))]
+    assert B.SCENE_INPUTS == {"cameras_4": {"cameras": 4}}
