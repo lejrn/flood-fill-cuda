@@ -1,6 +1,8 @@
 # Chain cut v5: a camera network in the intro (proposal)
 
-Status: proposal, 2026-12-08. Nothing is built or voiced yet.
+Status: proposal, 2026-12-08. Nothing is built or voiced yet. Two
+variants: 39 cameras (one core misses the budget) and 80 cameras (all
+16 threads miss it). The user picks.
 
 ## Why
 
@@ -87,6 +89,49 @@ clip stay as rendered.
   on the same frame (ch09, 21.06 ms).
 - The cameras' own times (121, 21, 2 ms) are in ch09's README, not in
   the video.
+
+## Variant B: 80 cameras, where the whole CPU misses the budget
+
+The user, the same day: with 39 cameras all 16 threads still make it
+(21 ms). Take more cameras, so the CPU as a whole is too slow.
+
+Measured (ch09's README, sessions `ch09_20261208T174428Z` and
+`ch09_20261208T175349Z`):
+
+| cameras | frame | one core | 16 threads | GPU, on the card |
+|---:|---:|---:|---:|---:|
+| 39 | 81.0 Mpx | 120.1 | 20.22 | 1.959 |
+| 50 | 103.8 Mpx | 158.4 | 25.40 | 2.521 |
+| 64 | 132.9 Mpx | 209.1 | 32.00 | 3.231 |
+| 80 | 166.1 Mpx | 257.1 | **38.73** | 4.025 |
+
+50 cameras are not enough. 64 are on the line. 80 miss in every round
+(37.8 to 41.4 ms).
+
+`i1_compare` for 80 cameras:
+
+```text
+A frame this small is easy for the CPU: under one millisecond. Now guard a whole site: eighty full HD cameras around it, all streaming to one server. Together: a hundred sixty-six megapixels, every thirty-three milliseconds. All sixteen CPU threads together need thirty-nine. Our test frame is half that size, and one core needs two hundred twenty-five. Where does the GPU win? Two places: size and count.
+```
+
+What changes against the shots above:
+
+- Shot 3: 80 cameras on the fence. Shot 5: a wall of 10 x 8, caption
+  "80 x 1080p = 166 Mpx".
+- A new moment at "All sixteen CPU threads together need thirty-nine":
+  under the wall a bar "CPU, 16 threads" runs past the 33 ms line to
+  38.7 ms and turns red.
+- Shot 6 at "Our test frame is half that size ...": the wall shrinks
+  into the test frame's card, and the one-core stopwatch runs to
+  225 ms, as today. The meter's CPU tick stays at 225 ms.
+- The small note "16 threads: 21 ms" stays on the test frame's card.
+
+About 400 characters: three takes, about 400 credits. The beat grows
+by about 9 s.
+
+True on screen: 80 x 2.0736 = 165.9 Mpx; 81 / 166 = 0.49, "half that
+size"; 38.73 ms said as "thirty-nine". The GPU's 4.0 ms is with the
+frame on the card: with the copies it misses the budget too (169 ms).
 
 ## Work
 
