@@ -591,6 +591,28 @@ tile either way, and their times barely move.
 The masks are the video's, scaled up: a 1080p camera on the same show
 would see these blobs at this size. No camera network was filmed.
 
+**How many cameras until 16 threads miss the budget?** Two more
+sessions, the same day and protocol, with more cameras in the frame
+(`ch09_20261208T174428Z`: 39, 50 and 64; `ch09_20261208T175349Z`: 80;
+medians in ms, all checks OK, the GPU at full clocks):
+
+| cameras | frame | blobs | one core, labels only | ch09, 16 threads | GPU | GPU with copies |
+|---:|---:|---:|---:|---:|---:|---:|
+| 39 | 81.0 Mpx | 34,019 | 120.1 | 20.22 | 1.959 | 52.5 |
+| 50 | 103.8 Mpx | 43,618 | 158.4 | 25.40 | 2.521 | 71.9 |
+| 64 | 132.9 Mpx | 55,776 | 209.1 | 32.00 | 3.231 | 81.3 |
+| 80 | 166.1 Mpx | 69,793 | 257.1 | **38.73** | **4.025** | 169.1 |
+
+Every side grows with the camera count: about 0.5 ms a camera for 16
+threads, 0.05 ms for the GPU.
+
+Sixteen threads hold 33 ms up to about 64 cameras. At 64 they are on
+the line (rounds of 30.2 to 33.2 ms). At 80 they miss it in every
+round (37.8 to 41.4 ms), and the GPU uses 12% of it.
+
+With the copies the GPU misses the budget at every count. Its lead is
+for frames that are already on the card.
+
 ### Fixed costs and cold caches
 
 **Fixed costs.** On a 1 x 1 image a call measures its fixed cost. One
@@ -874,6 +896,12 @@ PYTHONUNBUFFERED=1 uv run python -m \
 PYTHONUNBUFFERED=1 uv run python -m \
     flood_fill_cuda.chapters.ch09_cpu_nthreads.benchmarks.benchmark \
     --scenes input_blobs cameras_39
+
+# more cameras in the frame (any count: cameras_N; 80 cameras peak at
+# 4.6 GB of RSS):
+PYTHONUNBUFFERED=1 uv run python -m \
+    flood_fill_cuda.chapters.ch09_cpu_nthreads.benchmarks.benchmark \
+    --scenes cameras_39 cameras_50 cameras_64
 
 # the libraries' session (the same conditions; about 5 min, peak RSS
 # 5.3 GB):
