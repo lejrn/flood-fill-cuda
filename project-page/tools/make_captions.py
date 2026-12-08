@@ -65,8 +65,12 @@ SHOWS = {
     "i0_problem": "Footage of a drone light show, then its filter output beside it: white blobs on "
                   "black. A stopwatch shows the frame budget, 33 ms.",
     "i1_compare": "A card for the drone frames: the CPU's bar at 0.679 ms, far inside the budget, and "
-                  "a question mark for the GPU. Then a card for an 81-megapixel frame: the CPU's "
-                  "stopwatch runs past 33 ms to 225 ms.",
+                  "a question mark for the GPU. Then a drawing of a fenced site with 80 cameras on its "
+                  "fence, all sending their frames to one server (an illustration: no such network was "
+                  "filmed). Their frames fill a wall of 80: 166 megapixels, the frame that was "
+                  "measured. A bar for 16 CPU threads runs past the 33 ms line to 38.7 ms. Then a card "
+                  "for the 81-megapixel test frame: one core's stopwatch runs past 33 ms to 225 ms; in "
+                  "small type, 16 threads need 21 ms on it.",
     "r00_zoom": "The picture freezes and zooms into one drone until its pixels show as squares.",
     "r01_cpu": "Pixels turn from red to painted one at a time, on a CPU board with one core lit. "
                "Beside it a GPU board with 24 SM tiles, all dark.",
