@@ -20,6 +20,7 @@ parts, links, pulses.
 from __future__ import annotations
 
 import json
+import os
 
 import numpy as np
 from manim import Dot, Line, VGroup
@@ -31,7 +32,7 @@ from scenes.chain import machine as mc
 from scenes.chain.iso import Box, Placement
 from scenes.style import ASSETS, GRID, INK, TEAL
 
-MAP = ASSETS / "city_map"
+MAP = ASSETS / os.environ.get("CITY_MAP", "city_map")     # city_map (made up) or city_map_osm (a real one)
 SLAB = 0.15
 SKY = 2.0                   # the drones fly under this height
 POST_W, POST_H = 0.07, 0.42
@@ -94,6 +95,14 @@ class Site:
         self.phase = rng.random(len(self.spots))
         self.t = 0.0
         self.streaming = False
+
+        # the nearest pair of neighbours on screen, for a "3 km" mark
+        km = meta["km_per_px"] * 100.0
+        n = len(self.spots)
+        i = min(range(n), key=lambda j: self.p0[j][1] + self.p0[(j + 1) % n][1])
+        a, b = np.array(self.spots[i]), np.array(self.spots[(i + 1) % n])
+        self.gap_km = float(np.linalg.norm(a - b)) * km
+        self.gap_ends = pl.to_frame([[*a, 0.02], [*b, 0.02]])
 
         # a few drones over the city, drifting
         self.base = np.column_stack([rng.uniform(2.5, W - 2.5, N_DRONES), rng.uniform(1.5, D - 1.5, N_DRONES),

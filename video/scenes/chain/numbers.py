@@ -101,6 +101,7 @@ C9_FRAME = C9 / "ch09_20261017T233237Z.json"       # every core on the 81 Mpx fr
 C9_CAMERAS = C9 / "ch09_20261208T175349Z.json"     # every core on 80 cameras of 1080p in one frame
 VIDEO = Path(__file__).resolve().parents[2]
 CAMERA_WALL = VIDEO / "assets" / "cameras_wall" / "meta.json"
+CITY = VIDEO / "assets" / "city_map" / "meta.json"                  # the intro's made-up city and its lookouts
 TILES = VIDEO / "assets" / "tiles"
 TL = TILES / "ch07_tiles_20261017T160022Z.json"
 WV = TILES / "ch08_waves_20261017T160051Z.json"
@@ -719,6 +720,15 @@ def load() -> dict[str, Num]:
     put("cam_wall_is_measured", wall.get("session") == cm["session"] and wall.get("sha1_checked") is True
         and wall.get("files") == [x["file"] for x in inp["frames"]] and wall.get("cols") == inp["cols"],
         f"{CAMERA_WALL.name}: the wall's 80 masks are the session's, in its order (make_camera_wall.py)")
+    city = _load(CITY) if CITY.exists() else {"lookouts": []}
+    f = "city_map/meta.json"
+    put("city_points", city.get("points", 0), f + ":points")
+    put("city_cameras", sum(q["cameras"] for q in city["lookouts"]), f + ":lookouts[].cameras, summed")
+    put("city_gap_km", city.get("least_gap_km", 0.0), f + ":least_gap_km (straight line, any two lookouts)")
+    put_list("city_per_point", sorted({q["cameras"] for q in city["lookouts"]}), f + ":lookouts[].cameras, the sizes")
+    put("city_heads_ok", all(len(q["bearings"]) == q["cameras"] for q in city["lookouts"]) and bool(city["lookouts"]),
+        f + ": a bearing for every camera")
+    put("city_made_up", city.get("made_up", False), f + ":made_up")
     return n
 
 
@@ -983,18 +993,32 @@ def facts() -> list[tuple[str, bool]]:
         ("i1 drone card: CPU 0.679 ms against the 33 ms budget, the GPU a '?' (as the 81 Mpx card): no GPU drone "
          "time in kernel time anywhere in the cut",
          card_ms(n["drone_cpu_ms"]) == "0.679 ms" and n["drone_cpu_ms"] < d["budget_ms"]),
-        ("i1 eighty full HD cameras (the wall: 10 x 8, each 1080 x 1920)",
-         n["cam_n"] == 80 and (n["cam_w"], n["cam_h"]) == (1080, 1920) and n["cam_cols"] == 10 and n["cam_ok"] == 1),
-        ("i1 together: a hundred sixty-six megapixels (caption '80 x 1080p = 166 Mpx')",
-         round(n["cam_px"] / 1e6) == 166 and round(n["cam_n"] * n["cam_w"] * n["cam_h"] / 1e6) == 166),
-        ("i1 every thirty-three milliseconds", round(d["budget_ms"]) == 33),
-        ("i1 all sixteen CPU threads together need thirty-nine (38.7 ms, every round over the budget)",
+        ("i0 at thirty frames a second, that leaves thirty-three milliseconds a frame",
+         round(1000 / 30) == 33 and round(d["budget_ms"]) == 33),
+        ("i1 lookout points ring it, three kilometres apart (the drawn city: no two lookouts nearer than 3 km)",
+         n["city_gap_km"] >= 3.0 and n["city_points"] >= 20),
+        ("i1 with a few cameras on each (2 to 4, a head drawn for every one)",
+         min(n["city_per_point"]) >= 2 and max(n["city_per_point"]) <= 4 and n["city_heads_ok"] == 1),
+        ("i1 eighty full HD cameras (the lookouts' cameras sum to the measured frame's 80; the wall: 10 x 8, "
+         "each 1080 x 1920)",
+         n["cam_n"] == 80 == n["city_cameras"] and (n["cam_w"], n["cam_h"]) == (1080, 1920)
+         and n["cam_cols"] == 10 and n["cam_ok"] == 1),
+        ("i1 the city is made up, and the caption says so", n["city_made_up"] == 1),
+        ("i1 every thirty-three milliseconds, eighty frames arrive together: a hundred sixty-six megapixels "
+         "(caption '80 x 1080p = 166 Mpx')",
+         round(d["budget_ms"]) == 33 and round(n["cam_px"] / 1e6) == 166
+         and round(n["cam_n"] * n["cam_w"] * n["cam_h"] / 1e6) == 166),
+        ("i1 all sixteen CPU threads need thirty-nine milliseconds to count them (38.7 ms, every round over "
+         "the budget)",
          round(n["cam_cpu16_ms"]) == 39 and card_ms(n["cam_cpu16_ms"]) == "38.7 ms"
          and min(n["cam_cpu16_round_ms"]) > d["budget_ms"]),
+        ("i1 too slow: the video can no longer keep thirty frames a second (label 'at most 25 frames a "
+         "second, not 30')",
+         int(1000 / n["cam_cpu16_ms"]) == 25 and 1000 / min(n["cam_cpu16_round_ms"]) < 30),
         ("i1 the wall is the measured frame's 80 cameras", n["cam_wall_is_measured"] == 1),
         ("i1 our test frame is half that size (81 of 166 Mpx; card '81 Mpx')",
          round(n["n_pixels"] / 1e6) == 81 and 0.45 < n["n_pixels"] / n["cam_px"] < 0.55),
-        ("i1 and one core needs two hundred twenty-five (labels only, the reset on the clock: every round "
+        ("i1 and one core needs two hundred twenty-five milliseconds for it (labels only, the reset on the clock: every round "
          "214-238 ms; stopwatch 225 ms)",
          200 < min(n["njit_round_ms"]) and max(n["njit_round_ms"]) < 250
          and round(n["njit_ms"]) == 225 and card_ms(n["njit_ms"]) == "225 ms"),

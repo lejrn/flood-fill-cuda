@@ -1,6 +1,7 @@
 # Chain cut v5: a pass for flow over the whole narration (proposal)
 
-Status: proposal, 2026-12-08. Nothing here is voiced or built.
+Status: the intro (i0 and i1) is voiced and built, 2026-12-08, with the
+made-up city (video 0.14.0). The other beats are still a proposal.
 
 ## Why
 

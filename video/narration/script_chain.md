@@ -62,7 +62,7 @@ git history.
 ## The idea
 
 A drone show opens the video. A frame that small takes the compiled CPU
-under a millisecond. But 80 full HD cameras around a site make 166 Mpx
+under a millisecond. But 80 full HD cameras around a city make 166 Mpx
 every 33 ms, and all 16 CPU threads need 39 ms for that; on the 81 Mpx
 test frame one core needs 225 ms against the 33 ms budget. So where does the GPU win? The video earns each
 answer:
@@ -132,7 +132,7 @@ time is kernel time.
 ## beat i0_problem
 
 ```text
-A camera films a drone show; a filter turns each drone into a white blob. Count them all, every frame: thirty-three milliseconds.
+A camera films a drone show. A filter turns each drone into a white blob, and the job is to count them all, in every frame. At thirty frames a second, that leaves thirty-three milliseconds a frame.
 ```
 
 - Unchanged (v4 take).
@@ -140,7 +140,7 @@ A camera films a drone show; a filter turns each drone into a white blob. Count 
 ## beat i1_compare
 
 ```text
-A frame this small is easy for the CPU: under one millisecond. Now guard a whole site: eighty full HD cameras around it, all streaming to one server. Together: a hundred sixty-six megapixels, every thirty-three milliseconds. All sixteen CPU threads together need thirty-nine. Our test frame is half that size, and one core needs two hundred twenty-five. Where does the GPU win? Two places: size and count.
+A frame this small is easy for the CPU: under one millisecond. But now guard a whole city. Lookout points ring it, three kilometres apart, with a few cameras on each: eighty full HD cameras, all streaming to one server. So every thirty-three milliseconds, eighty frames arrive together: a hundred sixty-six megapixels. All sixteen CPU threads need thirty-nine milliseconds to count them. Too slow: the next eighty frames are already waiting, and the video can no longer keep thirty frames a second. Our test frame is half that size, and one core needs two hundred twenty-five milliseconds for it. So where can the GPU win? In two places: size and count.
 ```
 
 - Changed: "one point three seconds" (v4) becomes "over a fifth of a
@@ -171,6 +171,13 @@ A frame this small is easy for the CPU: under one millisecond. Now guard a whole
   The site is an illustration (said on screen); the wall beside it is
   the measured frame's 80 masks. Proposal and both variants:
   `chain_v5_intro_cameras_proposal.md`.
+- A city, 2026-12-08 (the user's three notes: flow, a real-looking
+  site, why 80 frames at once are too many). The network now rings a
+  made-up city: lookout points on its border, 3 km apart, 2 to 4
+  cameras each. The beat says what "too slow" means: the next 80 frames
+  are already waiting, and 30 frames a second cannot be kept (at most
+  25). i0 says where 33 ms comes from. The pass over the other beats is
+  in `chain_v5_flow_proposal.md`, not taken yet.
 
 ## beat r00_zoom
 

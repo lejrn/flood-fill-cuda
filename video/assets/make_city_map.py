@@ -191,7 +191,8 @@ def main() -> None:
     OUT.mkdir(exist_ok=True)
     img.save(OUT / "map.png")
     (OUT / "meta.json").write_text(json.dumps({
-        "made_up": True, "seed": SEED, "size_px": [W, H], "km_per_px": KM_PER_PX,
+        "made_up": True, "seed": SEED,
+        "note": "an illustration: the city is made up, no such network was filmed", "size_px": [W, H], "km_per_px": KM_PER_PX,
         "size_km": [W * KM_PER_PX, H * KM_PER_PX], "border_km": round(float(seg.sum()) * KM_PER_PX, 1),
         "points": POINTS, "cameras": sum(counts), "least_gap_km": round(min(gaps), 2),
         "cameras_per_point": sorted(set(counts)), "lookouts": meta_pts}, indent=1), encoding="utf-8")

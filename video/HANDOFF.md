@@ -2,7 +2,7 @@
 
 Status on 2026-10-18 (section 12, GPU rendering: 2026-11-25; section
 13, the Adam narration: 2026-12-07). On
-`main` (merged from `video-v5`), folder `video/`, version 0.13.0. Two
+`main` (merged from `video-v5`), folder `video/`, version 0.14.0. Two
 cuts of the same story: the three-pane
 cut (sections 1-10, four files below) and the chain cut (section 11, a
 "But... So" chain in three acts, size, count, then tiles, 2.5D).
@@ -111,6 +111,8 @@ video/
     extract_gifs.py             chapter GIFs -> assets/<name>/ (gitignored output)
     make_drone_frames.py        footage -> camera / filter / tracked-labels sets + meta.json
     make_camera_wall.py         the intro's wall: the 80 masks of ch09's cameras_80 frame, 81 fill steps
+    make_city_map.py            the intro's city: a made-up map, 26 lookout points on its border, 80 cameras
+    make_city_map_osm.py        the same on a real map (Indianapolis, OpenStreetMap data): a variant, not in the cut
     gpu_tracker.py              blob prep, centroid tracker and paint on the GPU, from ch06's run table (--labeller ch06)
     source/                     downloaded footage (gitignored)
   build/
@@ -381,8 +383,8 @@ v1's four in `out/chain_v1/`.
 | `final_chain_iso_landscape_kokoro_paced.mp4` | 1920x1080 | 2.5D | Kokoro `am_adam`, paced | 278.4 s |
 | `share/chain_v5_iso_vertical_kokoro_small.mp4` | 1080x1920 | 2.5D | the same, phone copy (22.2 MB) | 278.4 s |
 | `share/chain_v5_iso_landscape_kokoro_small.mp4` | 1920x1080 | 2.5D | the same, phone copy (19.7 MB) | 278.4 s |
-| `final_chain_iso_gl_{vertical,landscape}_adam.mp4` | both | 2.5D | ElevenLabs "Adam", `eleven_v3`, paced (section 13) | 354.4 s |
-| `share/chain_v5_iso_gl_{vertical,landscape}_adam_small.mp4` | both | 2.5D | the same, phone copies (24 / 22 MB) | 354.4 s |
+| `final_chain_iso_gl_{vertical,landscape}_adam.mp4` | both | 2.5D | ElevenLabs "Adam", `eleven_v3`, paced (section 13) | 375.3 s |
+| `share/chain_v5_iso_gl_{vertical,landscape}_adam_small.mp4` | both | 2.5D | the same, phone copies (26 / 24 MB) | 375.3 s |
 
 ### v5: tiles, like for like (278.4 s)
 
@@ -961,8 +963,41 @@ uv run build/assemble.py --cut chain --look iso --layout vertical --voice adam \
   - Three new takes (403 credits); the takes before are in
     `out/adam_v5_chain_raw_i1_v2/`. Whisper hears the text word for
     word; every pause is the asked length.
-- Length: Adam reads slower. Paced narration 334.3 s against Kokoro's
-  258.4 s; the cut is 354.4 s (5:54), over the five minutes v4 allowed.
+- A city instead of a fenced square (the user, 2026-12-08, three notes
+  on the camera network: make the narration flow, make the site real,
+  and say why 80 cameras are too many).
+  - i0 and i1 were written again (`chain_v5_flow_proposal.md` holds a
+    pass over all 19 beats; the user took the intro only for now). i0
+    says where 33 ms comes from: "At thirty frames a second, that
+    leaves thirty-three milliseconds a frame." i1 guards a city:
+    "Lookout points ring it, three kilometres apart, with a few cameras
+    on each: eighty full HD cameras", then "every thirty-three
+    milliseconds, eighty frames arrive together", "Too slow: the next
+    eighty frames are already waiting, and the video can no longer
+    keep thirty frames a second."
+  - `assets/make_city_map.py` draws a made-up metropolitan area (40 x
+    25 km) and 26 lookout points on its 85 km border, 3.1 km apart at
+    the least, with 2, 3 or 4 cameras each: 80, the measured frame's
+    count. `site.py` lays the map on a plate, a post and a camera head
+    per bearing, the machine as the server. Made up on purpose: no
+    real place is shown as guarded, and no map is anyone else's.
+  - New moments: a "3.3 km" mark between two neighbours at "three
+    kilometres"; red outlines pile up behind the wall at "the next
+    eighty frames"; the wall's caption gives way to "at most 25 frames
+    a second, not 30" (1000 / 38.7 ms).
+  - A real city is ready as a variant: `assets/make_city_map_osm.py`
+    draws Indianapolis from OpenStreetMap data (fetched once from an
+    Overpass server into the gitignored `assets/city_osm/`), and
+    `CITY_MAP=city_map_osm` makes the intro use it; its caption carries
+    "Map data © OpenStreetMap contributors". Shipping it needs that
+    credit in the notices too (ODbL). The user asked to see it beside
+    the made-up one.
+  - Six new takes (846 credits); the takes before are in
+    `out/adam_v5_chain_raw_i_v3/`. Whisper hears the text; one doubt
+    for the ear, "ring it, three" (heard as "ring at 3").
+  - "size" and "count" are second occurrences for the pills now.
+- Length: Adam reads slower. Paced narration 355.1 s against Kokoro's
+  258.4 s; the cut is 375.3 s (6:15), over the five minutes v4 allowed.
   `assemble.py` warns about it and does not fail without `--strict`.
 - One scene needed a change: `r12_pieces` fades its label dots 0.5 s
   after "label" starts, and Adam says the word in 0.41 s, which left

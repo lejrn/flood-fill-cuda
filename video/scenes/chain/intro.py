@@ -319,7 +319,7 @@ class Intro(BeatScene):
         dcard.add(cpu_bar, cpu_ms)
         self.play(GrowFromEdge(cpu_bar, LEFT), FadeIn(cpu_ms), run_time=fr(8))
 
-        # ================= "Now guard a whole site": the footage gives way to the site =================
+        # ================= "But now guard a whole city": the footage gives way to the city =================
         self.until(cue("i1_compare", "Now"))
         for r in (sky, mask, gpu):
             r.stop()
@@ -331,19 +331,32 @@ class Intro(BeatScene):
         site = Site(np.array([*SITE_C, 0.0]), SITE_WH)
         self.play(FadeIn(site.plate), FadeIn(site.map), run_time=fr(5))
 
-        # ================= "eighty full HD cameras around it": they appear along the fence =================
+        # ================= "Lookout points ring it, three kilometres apart" =================
+        self.until(cue("i1_compare", "Lookout"))
+        frames = max(6, int((cue("i1_compare", "three") - self.elapsed() - 0.1) * 15))
+        self.play(LaggedStart(*[FadeIn(c, shift=UP * 0.08) for c in site.lookouts], lag_ratio=0.08),
+                  FadeIn(site.drones), run_time=fr(frames))
+        site.fly()
+        # two neighbours and what lies between them
+        self.until(cue("i1_compare", "three"))
+        ga, gb = site.gap_ends
+        gap = VGroup(Line(ga, gb, stroke_color=TEAL, stroke_width=3),
+                     ov.lbl(f"{site.gap_km:.1f} km", CAP_FONT, TEAL))
+        gap[1].next_to(gap[0], DOWN, buff=0.12)
+        for m in gap.get_family():
+            m.set_z_index(ov.Z_OVER - 30)
+        self.play(FadeIn(gap), run_time=fr(5))
+
+        # ================= "eighty full HD cameras" =================
         self.until(cue("i1_compare", "eighty"))
         y_cap = SITE_C[1] - SITE_WH[1] / 2 - 0.22
         sm = site.meta
         cap_site = VGroup(ov.lbl(f"{sm['points']} lookout points, {sm['least_gap_km']:.0f} km apart: "
                                  f"{sm['cameras']} full HD cameras", CAP_FONT, INK_SOFT)
                           .move_to([SITE_C[0], y_cap, 0]),
-                          ov.lbl("an illustration: the city is made up, no such network was filmed", CAP_FONT - 3,
-                                 INK_SOFT).move_to([SITE_C[0], y_cap - 0.24, 0]))
-        frames = max(6, int((cue("i1_compare", "all") - self.elapsed() - 0.2) * 15))
-        self.play(LaggedStart(*[FadeIn(c, shift=UP * 0.08) for c in site.lookouts], lag_ratio=0.08),
-                  FadeIn(site.drones), FadeIn(cap_site), run_time=fr(frames))
-        site.fly()
+                          ov.lbl(sm["note"], CAP_FONT - 3, INK_SOFT).move_to([SITE_C[0], y_cap - 0.24, 0]))
+        self.play(FadeIn(cap_site), FadeOut(gap), run_time=fr(6))
+        self.remove(gap)
 
         # ================= "all streaming to one server" =================
         self.until(cue("i1_compare", "all"))
@@ -352,8 +365,8 @@ class Intro(BeatScene):
         self.play(FadeIn(site.links), FadeIn(site.pulses), run_time=fr(4))
         site.stream()
 
-        # ================= "Together": the wall, the frame the cameras make =================
-        self.until(cue("i1_compare", "Together"))
+        # ================= "So every thirty-three milliseconds, eighty frames arrive together" =================
+        self.until(cue("i1_compare", "So"))
         cw = self.centre(WALL)
         wall = Replay("cameras_wall", Box(cw[0] - PW / 2, cw[0] + PW / 2, cw[1] - PH / 2, cw[1] + PH / 2),
                       fit_wh=(PW - 0.08, PH - 1.28), loop=False)
@@ -361,8 +374,12 @@ class Intro(BeatScene):
         wbox = Rectangle(width=wall.image.width + 0.04, height=wall.image.height + 0.04, stroke_width=1.5,
                          stroke_color=GRID, fill_opacity=0).move_to(wall.image)
         self.play(FadeIn(wbox), FadeIn(wall), run_time=fr(4))
-        # a camera's frame lands on the wall as its pulses arrive: all of
-        # them are in by the end of "megapixels"
+        # the budget: one round of frames every 33 ms
+        self.until(cue("i1_compare", "thirty-three"))
+        self.play(Indicate(meter[1], color=TEAL, scale_factor=1.12), run_time=fr(9))
+        # the cameras' frames land on the wall from "eighty frames" on: all
+        # of them are in by the end of "megapixels"
+        self.until(cue("i1_compare", "eighty", 2))
         t0, t1 = self.elapsed(), cue("i1_compare", "megapixels", end=True)
 
         def fill(m, dt, scene=self, t0=t0, t1=t1, cams=cams):
@@ -375,11 +392,7 @@ class Intro(BeatScene):
         capw = self.caption(f"{cams} x 1080p = {n['cam_px'] / 1e6:.0f} Mpx", WALL, sub="the frame that was measured")
         self.play(FadeIn(capw), run_time=fr(5))
 
-        # ================= "every thirty-three milliseconds": the budget =================
-        self.until(cue("i1_compare", "thirty-three"))
-        self.play(Indicate(meter[1], color=TEAL, scale_factor=1.12), run_time=fr(9))
-
-        # ================= "All sixteen CPU threads together need thirty-nine" =================
+        # ================= "All sixteen CPU threads need thirty-nine milliseconds" =================
         self.until(cue("i1_compare", "All", 2))
         cam16 = n["cam_cpu16_ms"]
         tcard = MsCard(self.card_centre(WALL, 1), PW - 0.12, cam16 * 1.15, [("CPU, 16 threads", 0.0)], budget,
@@ -409,13 +422,35 @@ class Intro(BeatScene):
         tcard.set_bar(0, cam16, RED_PX)
         self.play(Indicate(tcard.budget[-1], color=RED_PX, scale_factor=1.2), run_time=fr(6))
 
+        # ================= "Too slow: the next eighty frames are already waiting" =================
+        # the rounds that arrived meanwhile pile up behind the wall
+        self.until(cue("i1_compare", "next"))
+        pile = [wbox.copy().set_stroke(RED_PX, width=2, opacity=0.9 - 0.2 * k)
+                .shift(np.array([0.09, 0.05, 0]) * k) for k in (1, 2, 3)]
+        for m in pile:
+            m.set_z_index(wbox.z_index - 1)
+        frames = max(6, int((cue("i1_compare", "waiting", end=True) - self.elapsed()) * 15))
+        self.play(LaggedStart(*[FadeIn(m, shift=np.array([0.09, 0.05, 0])) for m in pile], lag_ratio=0.5),
+                  run_time=fr(frames))
+        # "can no longer keep thirty frames a second": what it can keep
+        self.until(cue("i1_compare", "thirty"))
+        # (it takes the wall caption's place: out, then in)
+        fps = ov.lbl(f"at most {int(1000 / cam16)} frames a second, not {FPS_CAMERA}", CAP_FONT - 1, RED_PX)
+        fps.move_to(capw.get_center())
+        if fps.width > PW + 0.6:
+            fps.scale_to_fit_width(PW + 0.6)
+        self.play(FadeOut(capw), run_time=fr(3))
+        self.remove(capw)
+        self.play(FadeIn(fps), run_time=fr(4))
+
         # ================= "Our test frame is half that size": the test frame's card =================
         self.until(cue("i1_compare", "Our"))
         veil = Rectangle(width=SITE_WH[0] + 0.3, height=SITE_WH[1] + 1.0, stroke_width=0, fill_color=BG,
                          fill_opacity=1 - DIM_TO).move_to([SITE_C[0], SITE_C[1] - 0.25, 0])
         veil.set_z_index(ov.Z_OVER - 20)
-        self.play(FadeOut(wall), FadeOut(wbox), FadeOut(capw), FadeOut(tcard), FadeIn(veil), run_time=fr(5))
-        self.remove(wall, wbox, capw, tcard)
+        self.play(FadeOut(wall), FadeOut(wbox), FadeOut(tcard), FadeOut(fps),
+                  *[FadeOut(m) for m in pile], FadeIn(veil), run_time=fr(5))
+        self.remove(wall, wbox, tcard, fps, *pile)
         # the 900 px frame transposed (state.picture): the orientation of
         # every frame floor from r07 on
         red = load_image(picture("red"))
@@ -486,8 +521,8 @@ class Intro(BeatScene):
         # both pills come in together (one text change); each pulses on its word
         pills = ov.score_strip(self.G, (None, "?", "?")).submobjects
         self.play(*[FadeIn(p, shift=DOWN * 0.1) for p in pills], run_time=fr(6))
-        # ("size" is also said of the test frame: "half that size")
-        for p, word, k in zip(pills, ("size", "count"), (2, 1)):
+        # ("size" is also said of the test frame, "count" of the frames: second occurrences)
+        for p, word, k in zip(pills, ("size", "count"), (2, 2)):
             self.until(cue("i1_compare", word, k))
             self.play(Indicate(p[1], color=INK, scale_factor=1.15), run_time=fr(8))
 
