@@ -10,7 +10,7 @@
 #   ${VIDEO_DIR}/out/final_chain_iso_gl_landscape_adam.mp4
 #       the chain cut, v5: "flood fill, from pixels to tiles", narrated
 #       by ElevenLabs "Adam" (video/HANDOFF.md, section 13).
-#       1920x1080, 30 fps, 339.70 s, H.264 + AAC mono 48 kHz.
+#       1920x1080, 30 fps, 342.03 s, H.264 + AAC mono 48 kHz.
 #       (Until 2026-12 the page carried the Kokoro take of the same cut,
 #       final_chain_iso_gl_landscape_kokoro_paced.mp4, 278.43 s.)
 #
@@ -28,7 +28,7 @@
 # clip the first word. LEAD_IN=0 gives the bare cut. make_captions.py reads
 # the same default, so change both together.
 #
-# The poster is source frame POSTER_FRAME (default 8835, 294.5 s, beat r12:
+# The poster is source frame POSTER_FRAME (default 8905, 296.8 s, beat r12:
 # the tile pieces of a crop, each wave in its own colour). It shows the
 # same moment as the Kokoro take's poster (its frame 7230).
 #
@@ -45,7 +45,7 @@ OUT_VIDEO="project-page/static/videos/explainer.mp4"
 OUT_POSTER="project-page/static/images/explainer_poster.webp"
 
 FPS=30
-POSTER_FRAME="${POSTER_FRAME:-8835}"
+POSTER_FRAME="${POSTER_FRAME:-8905}"
 LEAD_IN="${LEAD_IN:-0.5}"
 
 if [[ ! -d project-page/tools ]]; then
