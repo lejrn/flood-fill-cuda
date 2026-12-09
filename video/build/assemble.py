@@ -93,7 +93,19 @@ CHAIN = [
     ("chain/r13_frame", "BigFrame", "r13_frame"),
     ("chain/r14_reveal", "Reveal", "r14_reveal"),
 ]
-CUTS = {"panes": PANES, "chain": CHAIN}
+# The short cut (narration/script_short.md, scenes/short/): seven clips, each a
+# scene of the chain cut played on the short cut's words. The chain cut is
+# not touched: its own clips, narration and finals stay where they are.
+SHORT = [
+    ("short/hook", "Hook", "s0_hook"),
+    ("short/cpu", "Cpu", "s1_cpu"),
+    ("short/seeds", "Seeds", "s2_seeds"),
+    ("short/tiles", "Tiles", "s3_tiles"),
+    ("short/pieces", "Pieces", "s4_pieces"),
+    ("short/frame", "BigFrame", "s5_frame"),
+    ("short/end", "End", "s6_end"),
+]
+CUTS = {"panes": PANES, "chain": CHAIN, "short": SHORT}
 LOOKS = ("flat", "iso")
 
 SR = 48_000
@@ -124,12 +136,12 @@ def media_dir(layout: str, cut: str = "panes", look: str = "flat") -> Path:
     mixes the two renderers and a GL render never overwrites a Cairo clip."""
     if cut == "panes":
         return VIDEO / "media" / (f"{layout}_gl" if gl() else layout)
-    return VIDEO / "media" / f"chain_{look}{'_gl' if gl() else ''}" / layout
+    return VIDEO / "media" / f"{cut}_{look}{'_gl' if gl() else ''}" / layout
 
 
 def voice_dir(voice: str, cut: str = "panes") -> str:
     """The folder under out/ that a cut's narration lives in (the scenes' VOICE)."""
-    return voice if cut == "panes" else f"{voice}_chain"
+    return voice if cut == "panes" else f"{voice}_{cut}"
 
 
 def render_cmd(stem: str, cls: str, media: Path, layout: str, quality: str, preview: bool,
@@ -200,7 +212,7 @@ def run_gl(cmd: list[str], env: dict) -> None:
 def render(layout: str, voice: str, quality: str, only: list[str] | None = None,
            cut: str = "panes", look: str = "flat", preview: bool = False, jobs: int = 1,
            wrap: list[str] | None = None, renderer: str = "cairo", nvenc: bool = False) -> None:
-    env = dict(os.environ, VOICE=voice_dir(voice, cut), VIDEO_LAYOUT=layout, LOOK=look)
+    env = dict(os.environ, VOICE=voice_dir(voice, cut), VIDEO_LAYOUT=layout, LOOK=look, CHAIN_CUT=cut)
     if renderer == "gl":
         env.setdefault("MESA_D3D12_DEFAULT_ADAPTER_NAME", GPU_ADAPTER)
         if nvenc:
@@ -286,7 +298,7 @@ def main() -> None:
     ap.add_argument("--no-audio", action="store_true", help="video-only cut, no narration needed")
     ap.add_argument("--check", action="store_true", help="run build/seam_check.py on the clips")
     ap.add_argument("--strict", action="store_true", help="fail outside the 60-120 s target")
-    ap.add_argument("--cut", choices=sorted(CUTS), default="panes", help="panes (three-pane) or chain")
+    ap.add_argument("--cut", choices=sorted(CUTS), default="panes", help="panes (three-pane), chain, or short (the chain in two minutes)")
     ap.add_argument("--look", choices=LOOKS, default="flat", help="chain cut only: flat or iso (2.5D)")
     ap.add_argument("--preview", action="store_true", help="render at 480 px and 15 fps (checks only)")
     ap.add_argument("--jobs", type=int, default=1,
@@ -306,7 +318,7 @@ def main() -> None:
     os.environ["VIDEO_RENDERER"] = args.renderer     # media_dir() here and in the check scripts
     vdir = voice_dir(args.voice, args.cut)
     look = f"{args.look}_gl" if args.renderer == "gl" else args.look
-    name = f"{args.layout}_{args.voice}" if args.cut == "panes" else f"chain_{look}_{args.layout}_{args.voice}"
+    name = f"{args.layout}_{args.voice}" if args.cut == "panes" else f"{args.cut}_{look}_{args.layout}_{args.voice}"
     wrap = shlex.split(args.wrap)
     if args.render and args.jobs > 1 and not wrap:
         print(f"warning: {args.jobs} parallel renders without --wrap: each 1080p render can take over 1 GB",
@@ -374,7 +386,7 @@ def main() -> None:
 
     # 2. narration laid at each scene's measured start
     if args.no_audio:
-        silent = args.layout if args.cut == "panes" else f"chain_{look}_{args.layout}"
+        silent = args.layout if args.cut == "panes" else f"{args.cut}_{look}_{args.layout}"
         final = OUT / f"final_{silent}_silent.mp4"
         subprocess.run([str(FFMPEG), "-y", "-loglevel", "error", "-i", str(video_only), "-c:v", "copy",
                         "-movflags", "+faststart", str(final)], check=True)

@@ -16,6 +16,7 @@ floor from r07 to r13 is then the same frame, and a lane is a screen row.
 """
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 
@@ -38,6 +39,9 @@ FIRST = 2                                   # the first beat with its own chain 
 LAST = len(BEATS) - 1                       # the last state a scene starts on (r14 fades, no snap)
 
 Z_FLOOR, Z_MACHINE, Z_OVER = 10.0, 100.0, ov.Z_OVER
+# The short cut (scenes/short/) plays these states with one scoreboard pill,
+# "many blobs": its story has no small-blob or huge-blob row.
+SHORT = os.environ.get("CHAIN_CUT") == "short"
 
 # ---- colours of painted cells ----
 LEVEL_LO, LEVEL_HI = "#9cc3ec", "#1f4f86"      # a wave's rings, first to last
@@ -780,6 +784,8 @@ def score_rows(beat, flip: int = 2) -> tuple:
         r1 = (small, small1, small2)[flip]
     r2 = huge11 if k >= i("r11_rounds") else huge6 if k >= i("r06_diagonals") else "?"
     r3 = many13 if k >= i("r13_frame") else many9 if k >= i("r09_seeds") else "?"
+    if SHORT:       # the pill comes with the seeds clip, where the GPU first meets the frame
+        return None, None, (r3 if k >= i("r08_tags") else None)
     return r1, r2, r3
 
 
@@ -898,8 +904,9 @@ def boundary(k: int) -> Boundary:
         return b
     # r10: the queue carries tiles; three blocks per SM; the close-up blob's
     # tile context, rounds 0-4 closed
+    # (the short cut has no r11: its tiles clip ends on r11's last caption)
     b = replace(b, floors=("tile_ctx",), machine=act3_machine("tile"),
-                cap=(f"{int(n['cu_trips'])} trips", "the last changes nothing"))
+                cap=("1 blob", "from 1 seed") if SHORT else (f"{int(n['cu_trips'])} trips", "the last changes nothing"))
     if k == 15:
         return b
     # r11: one gate per round; row 2 jumps; but one blob, from one seed
