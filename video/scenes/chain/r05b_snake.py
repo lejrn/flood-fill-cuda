@@ -195,7 +195,7 @@ class Snake(ChainScene):
         # from it; the race runs at least 0.6 s after its slow rings, and no
         # sooner than the in-fade's last update, counted from the hooks' own
         # start frame, so settle() needs no extra live frame
-        t_cap = self.cue("each") - fr(2)
+        t_cap = self.cue("each", 2) - fr(2)        # "each time", not "each other"
         t1 = on_frame(t_cap) + fr(2) + fr(4)
         fast_t = max(t1 - on_frame(t0) - slow_t, 0.6)
         t_race = on_frame(t0) + slow_t + fast_t

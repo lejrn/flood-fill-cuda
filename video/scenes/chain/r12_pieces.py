@@ -211,7 +211,10 @@ class Pieces(ChainScene):
         s1a, s1b = t_some, t_seeds - 0.15                   # the first group's rings start in here
         h0 = t_seeds                                        # the hatching
         h1 = h0 + 0.4
-        s2a, s2b = h0 + 0.25, t_seeds_end - SPARK_LIFE      # the lattice group's rings start in here
+        # the lattice group's rings start in here; a voice that says "seeds" fast
+        # leaves no room inside the word, so they run on a little after it
+        s2a = h0 + 0.25
+        s2b = max(t_seeds_end - SPARK_LIFE, s2a + 0.3)
         spark_at = {k: s1a + (s1b - s1a) * j / max(len(own) - 1, 1) for j, k in enumerate(own)}
         spark_at |= {k: s2a + (s2b - s2a) * j / max(len(lat) - 1, 1) for j, k in enumerate(lat)}
         lit = 0.35 * SPARK_LIFE                             # a seed takes its hue and mark this far into its ring

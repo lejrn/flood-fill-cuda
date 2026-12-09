@@ -219,7 +219,7 @@ class AllBlocks(ChainScene):
             return cache[nbusy]
 
         t_in = self.cue("Each", after=tq)                     # not the "each" of "two on each"
-        t_s, t_f, t_e = t_in + fr(INTRO), self.cue("busy") + SLOW_TAIL, self.cue("threads") - 0.15
+        t_s, t_f, t_e = t_in + fr(INTRO), self.cue("busy") + SLOW_TAIL, self.cue("block", after=self.cue("tried")) - 0.15
         total = t_e - t_in
 
         def level_at(p: float):
@@ -307,7 +307,7 @@ class AllBlocks(ChainScene):
         self.until(t_e - fr(5))
         self.machine_to(b9.machine, frames=5)
 
-        # ---- "We also tried other threads per block and block counts": the sweep card
+        # ---- "We also tried other block counts and other threads per block": the sweep card
         # grows out of the die (the launch's blocks); every cube lights again
         die = np.mean([mc.sm_point(pl, i) for i in range(24)], axis=0)
         card = ov.sweep_card(self.G, n["sweep_grid_ms"], nb.SWEEP_ROWS, nb.SWEEP_TPB, (blocks, tpb),
@@ -315,7 +315,7 @@ class AllBlocks(ChainScene):
         outline = card[1][0][-1]                  # the default cell's outline (sweep_card adds it last)
         for m in card.get_family():               # under the caption, which it crosses as it grows
             m.set_z_index(ov.Z_OVER + 1)
-        self.until(self.cue("threads"))
+        self.until(self.cue("block", after=self.cue("tried")))
         low = cols(busy[last])
         self.run(lambda p: paint.set([mc.mix_hex(a, b, p) for a, b in zip(low, work)]), fr(9))
         self.play(FadeIn(card, scale=0.12, target_position=die), run_time=fr(9))

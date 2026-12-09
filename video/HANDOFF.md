@@ -2,7 +2,7 @@
 
 Status on 2026-10-18 (section 12, GPU rendering: 2026-11-25; section
 13, the Adam narration: 2026-12-07). On
-`main` (merged from `video-v5`), folder `video/`, version 0.14.0. Two
+`main` (merged from `video-v5`), folder `video/`, version 0.15.0. Two
 cuts of the same story: the three-pane
 cut (sections 1-10, four files below) and the chain cut (section 11, a
 "But... So" chain in three acts, size, count, then tiles, 2.5D).
@@ -111,8 +111,8 @@ video/
     extract_gifs.py             chapter GIFs -> assets/<name>/ (gitignored output)
     make_drone_frames.py        footage -> camera / filter / tracked-labels sets + meta.json
     make_camera_wall.py         the intro's wall: the 80 masks of ch09's cameras_80 frame, 81 fill steps
-    make_city_map.py            the intro's city: a made-up map, 26 lookout points on its border, 80 cameras
-    make_city_map_osm.py        the same on a real map (Indianapolis, OpenStreetMap data): a variant, not in the cut
+    make_city_map_osm.py        the intro's city: Indianapolis (OpenStreetMap data), 26 lookout points on its border, 80 cameras
+    make_city_map.py            the same on a made-up map: a variant (CITY_MAP=city_map), not in the cut
     gpu_tracker.py              blob prep, centroid tracker and paint on the GPU, from ch06's run table (--labeller ch06)
     source/                     downloaded footage (gitignored)
   build/
@@ -383,8 +383,8 @@ v1's four in `out/chain_v1/`.
 | `final_chain_iso_landscape_kokoro_paced.mp4` | 1920x1080 | 2.5D | Kokoro `am_adam`, paced | 278.4 s |
 | `share/chain_v5_iso_vertical_kokoro_small.mp4` | 1080x1920 | 2.5D | the same, phone copy (22.2 MB) | 278.4 s |
 | `share/chain_v5_iso_landscape_kokoro_small.mp4` | 1920x1080 | 2.5D | the same, phone copy (19.7 MB) | 278.4 s |
-| `final_chain_iso_gl_{vertical,landscape}_adam.mp4` | both | 2.5D | ElevenLabs "Adam", `eleven_v3`, paced (section 13) | 375.3 s |
-| `share/chain_v5_iso_gl_{vertical,landscape}_adam_small.mp4` | both | 2.5D | the same, phone copies (26 / 24 MB) | 375.3 s |
+| `final_chain_iso_gl_{vertical,landscape}_adam.mp4` | both | 2.5D | ElevenLabs "Adam", `eleven_v3`, paced (section 13) | 400.4 s |
+| `share/chain_v5_iso_gl_{vertical,landscape}_adam_small.mp4` | both | 2.5D | the same, phone copies (28 / 25 MB) | 400.4 s |
 
 ### v5: tiles, like for like (278.4 s)
 
@@ -996,8 +996,43 @@ uv run build/assemble.py --cut chain --look iso --layout vertical --voice adam \
     `out/adam_v5_chain_raw_i_v3/`. Whisper hears the text; one doubt
     for the ear, "ring it, three" (heard as "ring at 3").
   - "size" and "count" are second occurrences for the pills now.
-- Length: Adam reads slower. Paced narration 355.1 s against Kokoro's
-  258.4 s; the cut is 375.3 s (6:15), over the five minutes v4 allowed.
+- The flow pass and a real city (the user, 2026-12-09: Indianapolis for
+  the final cut, and "the narration of the new proposal for all the
+  rest of the video").
+  - The other 16 changed beats of `chain_v5_flow_proposal.md` were
+    voiced: 28 takes, 3,825 credits (r00 kept its take). One take's
+    text had not changed (r02's second, 58 credits): the saver matches
+    takes by their text and now uses the newest. The takes before are
+    in `out/adam_v5_chain_raw_before_flow/`. The app's free plan has a
+    per-minute limit: the 28th call was refused, uncharged, and went
+    through a minute later.
+  - Whisper hears every take as its text (homophones and digits
+    aside: "queue" as "cue", "won" as "1"). Every pause is the asked
+    length.
+  - Nine cues moved to the new words: r01 "Meanwhile" (was "while"),
+    r02 "paints", r05 "block" after "tried" (the sweep card; "threads"
+    now comes later in the sentence), r05b the second "each" ("each
+    time", not "each other"), r06 the second "gates" ("half" is gone),
+    r08 "Each" (first now) and "one" after "apart" ("one launch fills
+    two blobs"), r09 "find". r07's pull-back ends at "The big frame",
+    so "2,522 blobs" lands nearer its word.
+  - `r12_pieces`: Adam now says "seeds," in 0.6 s, which left the
+    lattice sparks no room inside the word (an assert caught it). They
+    run on 0.3 s after it.
+  - The intro's city is Indianapolis: `site.py` and `numbers.py` read
+    `assets/city_map_osm/` by default (`CITY_MAP=city_map` gives the
+    made-up one). The caption under the map reads "an illustration: no
+    such network exists. Map data © OpenStreetMap contributors"; the
+    claim check asks for both halves, and the credit is in
+    `project-page/THIRD_PARTY_NOTICES.md`. `assets/*/` is gitignored:
+    run `assets/make_city_map_osm.py` after fetching the map data (its
+    docstring) to rebuild it.
+  - The page's poster moved to frame 10657 (355.2 s), the same moment
+    of r12.
+- Length: Adam reads slower, and the flow pass added words. Paced
+  narration 373.0 s against Kokoro's 258.4 s; the cut is 400.4 s
+  (6:40), over the five minutes v4 allowed. The user saw the length in
+  the proposal and took it.
   `assemble.py` warns about it and does not fail without `--strict`.
 - One scene needed a change: `r12_pieces` fades its label dots 0.5 s
   after "label" starts, and Adam says the word in 0.41 s, which left

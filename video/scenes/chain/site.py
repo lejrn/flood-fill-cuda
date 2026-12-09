@@ -2,8 +2,10 @@
 its border with two to four cameras each, a server in the middle, and
 the cameras' frames streaming to it (i1_compare).
 
-An illustration: the city is made up (`assets/make_city_map.py`) and no
-such network was filmed. What is measured is the frame the cameras make
+An illustration: no such network exists. The map is Indianapolis, drawn
+from OpenStreetMap data (`assets/make_city_map_osm.py`; the credit is in
+the scene's caption and in the notices), and `CITY_MAP=city_map` swaps in
+the made-up city of `assets/make_city_map.py`. What is measured is the frame the cameras make
 together (ch09's `cameras_80`); the scene draws that as a wall beside
 the city.
 
@@ -32,7 +34,7 @@ from scenes.chain import machine as mc
 from scenes.chain.iso import Box, Placement
 from scenes.style import ASSETS, GRID, INK, TEAL
 
-MAP = ASSETS / os.environ.get("CITY_MAP", "city_map")     # city_map (made up) or city_map_osm (a real one)
+MAP = ASSETS / os.environ.get("CITY_MAP", "city_map_osm")     # city_map_osm (Indianapolis) or city_map (made up)
 SLAB = 0.15
 SKY = 2.0                   # the drones fly under this height
 POST_W, POST_H = 0.07, 0.42

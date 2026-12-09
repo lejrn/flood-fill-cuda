@@ -298,7 +298,7 @@ class OneBlock(ChainScene):
                  start=max(self.cue("block"), self.elapsed()))
 
         # ---- the race in steps, on one clock
-        t_r0 = max(self.cue("paint"), self.elapsed())
+        t_r0 = max(self.cue("paints"), self.elapsed())
         t_r1 = max(self.cue("once"), t_r0 + 1.2)        # the right side's last ring
         dt = (t_r1 - t_r0) / (rings - 1)
         # the left side, sped up, done before the card (and never in under 0.4 s)

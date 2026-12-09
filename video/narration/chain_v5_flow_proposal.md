@@ -1,7 +1,8 @@
 # Chain cut v5: a pass for flow over the whole narration (proposal)
 
-Status: the intro (i0 and i1) is voiced and built, 2026-12-08, with the
-made-up city (video 0.14.0). The other beats are still a proposal.
+Status: taken in full. The intro (i0 and i1) was voiced and built on
+2026-12-08; the other 16 changed beats on 2026-12-09 (video 0.15.0),
+when the intro's city also became Indianapolis (OpenStreetMap data).
 
 ## Why
 

@@ -59,10 +59,33 @@ History: v1 (11 beats, "you build a machine"), v2 (the two-act ladder,
 v4 (the memory story, `chain_v4_proposal.md`, 16 beats, 217.5 s) are in
 git history.
 
+## The flow pass (2026-12-09)
+
+The user, 2026-12-08: go over the whole transcript and make it flow
+better. The pass is `chain_v5_flow_proposal.md` (before and after, beat
+by beat); the user took all of it on 2026-12-09, and 16 beats were
+voiced again (r00 kept its text; i0 and i1 were voiced the day before).
+
+- Full sentences where the script had fragments, and a joining word
+  where two sentences belong together.
+- The order of ideas, every number and every claim are unchanged, so
+  each scene keeps its pictures; nine cues moved to the new words.
+- The notes under each beat describe the pictures, which still hold. A
+  phrase a note quotes may be the older wording.
+- The narration is 373 s (was 327 s), so the cut is over six minutes.
+  "The cut stays under 5 minutes" (v5's decisions) no longer binds: the
+  user saw the length in the proposal and took it.
+
+The same day the intro's city became a real one: Indianapolis, drawn
+from OpenStreetMap data (the user: "a real city, something in the USA,
+for neutrality"). The network on it is still an illustration, and the
+caption says so beside the map's credit.
+
 ## The idea
 
 A drone show opens the video. A frame that small takes the compiled CPU
-under a millisecond. But 80 full HD cameras around a city make 166 Mpx
+under a millisecond. But 80 full HD cameras around a city (Indianapolis
+on the map) make 166 Mpx
 every 33 ms, and all 16 CPU threads need 39 ms for that; on the 81 Mpx
 test frame one core needs 225 ms against the 33 ms budget. So where does the GPU win? The video earns each
 answer:
@@ -99,12 +122,15 @@ Vocabulary: acts 1 and 2 say ring, gate, queue, SM, block, thread, word,
 bit, seed, tag, label, shared memory and global memory. Each new term is
 defined where it is first spoken:
 
+- **SM** (r01): "the GPU's twenty-four processing units, called SMs".
 - **thread** and **block** (r02): "two hundred fifty-six workers, called
-  threads, in one block".
-- **warp** (r10): "one warp, thirty-two threads that run in step",
-  shown growing out of r02's SM close-up.
-- **registers** (r10): "The row sits in registers: the thread's own
-  memory, closer than shared memory."
+  threads, form one block".
+- **gate** (r05b): "the whole chip stops twice at a gate, where all the
+  blocks wait for each other".
+- **warp** (r10): "One tile goes to one warp: thirty-two threads that
+  run in step", shown growing out of r02's SM close-up.
+- **registers** (r10): "in its registers: the thread's own memory,
+  closer even than shared memory."
 
 Act 3 also adds tile, round and piece. "Lane" is never spoken or shown
 (the SM close-up's partitions read "32", not "32 lanes"). "Label" has
@@ -135,7 +161,8 @@ time is kernel time.
 A camera films a drone show. A filter turns each drone into a white blob, and the job is to count them all, in every frame. At thirty frames a second, that leaves thirty-three milliseconds a frame.
 ```
 
-- Unchanged (v4 take).
+- Reworded 2026-12-08: it says where 33 ms comes from (30 frames a
+  second).
 
 ## beat i1_compare
 
@@ -173,11 +200,12 @@ A frame this small is easy for the CPU: under one millisecond. But now guard a w
   `chain_v5_intro_cameras_proposal.md`.
 - A city, 2026-12-08 (the user's three notes: flow, a real-looking
   site, why 80 frames at once are too many). The network now rings a
-  made-up city: lookout points on its border, 3 km apart, 2 to 4
+  city: lookout points on its border, 3 km apart, 2 to 4
   cameras each. The beat says what "too slow" means: the next 80 frames
   are already waiting, and 30 frames a second cannot be kept (at most
-  25). i0 says where 33 ms comes from. The pass over the other beats is
-  in `chain_v5_flow_proposal.md`, not taken yet.
+  25). i0 says where 33 ms comes from. The city was a made-up one for a
+  day; since 2026-12-09 it is Indianapolis (OpenStreetMap data, credit
+  in the caption).
 
 ## beat r00_zoom
 
@@ -192,10 +220,12 @@ Freeze. Zoom into one drone until its pixels show.
 ## beat r01_cpu
 
 ```text
-On the CPU: paint a pixel, queue its red neighbours, repeat. One pixel per step, on one core, while twenty-four GPU SMs sit idle.
+The CPU fills it like this: paint a pixel, queue its red neighbours, repeat. One pixel per step, on one core. Meanwhile the GPU's twenty-four processing units, called SMs, sit idle.
 ```
 
-- Text unchanged. Two captions, not v4's three (three could not each keep
+- Reworded 2026-12-09 (flow pass): the SMs are named as "processing
+  units, called SMs", and the floor play ends at "Meanwhile". Two
+  captions, not v4's three (three could not each keep
   their 1.75 s in a 4.5 s sentence, so the last landed after the line):
   "1 pixel per step" / "1 core of 14" in the pause before "One", then
   the carried "24 SMs" / "streaming multiprocessors" at "SMs".
@@ -203,7 +233,7 @@ On the CPU: paint a pixel, queue its red neighbours, repeat. One pixel per step,
 ## beat r02_one_block
 
 ```text
-So move it onto one SM, its queue in the SM's shared memory: two hundred fifty-six workers, called threads, in one block, paint a whole ring at once. But on one small blob, the CPU still wins. So: size first.
+So move the work onto one SM. Its queue lives in the SM's own shared memory, and two hundred fifty-six workers, called threads, form one block that paints a whole ring at once. But on one small blob, the CPU still wins. So: size first.
 ```
 
 - Changed: "two hundred fifty-six threads" becomes "two hundred
@@ -218,15 +248,15 @@ So move it onto one SM, its queue in the SM's shared memory: two hundred fifty-s
 ## beat r03_giant
 
 ```text
-On one giant blob, that queue overflows: a block gets only forty-eight kilobytes of shared memory, and this queue needs over a hundred. So the overflow spills to global memory: the card's eight gigabytes.
+Make the blob giant, and that queue overflows: a block gets only forty-eight kilobytes of shared memory, and this queue needs over a hundred. So the overflow spills into global memory: the card's eight gigabytes.
 ```
 
-- Unchanged.
+- Reworded 2026-12-09 (flow pass); every number is unchanged.
 
 ## beat r03b_one_sm
 
 ```text
-Now one block is a little faster than the CPU. But that's one SM of twenty-four.
+Now one block is a little faster than the CPU. But it is using only one SM out of twenty-four.
 ```
 
 - "is over twice the CPU" (v4) becomes "is a little faster than the
@@ -237,16 +267,17 @@ Now one block is a little faster than the CPU. But that's one SM of twenty-four.
 ## beat r04_two_blocks
 
 ```text
-So add a second block on a second SM. Squeezed onto one SM, two blocks ran one point seven times slower. But shared memory is private to its block. So the whole queue moves to global memory: every new pixel's address is written there. On big blobs, measured, that's no slower. Two blocks are twice as fast. But twenty-two SMs stay dark.
+So add a second block, on a second SM: squeezed onto one SM, two blocks ran one point seven times slower. But shared memory is private to its block, so two blocks cannot share a queue there. The whole queue moves to global memory, where every new pixel's address is written. On big blobs, we measured, that is no slower. Now two blocks are twice as fast as one. But twenty-two SMs still stay dark.
 ```
 
-- Unchanged. "Twice as fast" is GPU against GPU: 2.04× (1,097 vs 538
+- Reworded 2026-12-09 (flow pass): it says why the queue moves ("two
+  blocks cannot share a queue there"). "Twice as fast" is GPU against GPU: 2.04× (1,097 vs 538
   ms; paired 2.04).
 
 ## beat r05_all_blocks
 
 ```text
-So use every SM: forty-eight blocks, two on each. Eight and a half times the CPU. Each colour is one block: they share one queue, so their pixels mix, and small rings keep only a few busy. We also tried other threads per block and block counts: on a smaller square, the best gained fifteen percent. We kept forty-eight by two hundred fifty-six.
+So use every SM: forty-eight blocks, two on each. That is eight and a half times faster than the CPU. Each colour here is one block. They share one queue, so their pixels mix, and a small ring keeps only a few of them busy. We also tried other block counts and other threads per block: on a smaller square, the best gained fifteen percent. We kept forty-eight blocks of two hundred fifty-six.
 ```
 
 - "Eighteen" (v4) becomes "Eight and a half": 8.5× against the
@@ -256,21 +287,25 @@ So use every SM: forty-eight blocks, two on each. Eight and a half times the CPU
 ## beat r05b_snake
 
 ```text
-But on a thin snake, forty-eight blocks lose to one. Why? Every ring, the chip stops twice at a gate, two microseconds each.
+But on a thin snake, forty-eight blocks lose to one. Why? After every ring the whole chip stops twice at a gate, where all the blocks wait for each other: two microseconds each time.
 ```
 
-- Text unchanged. The carried caption "65,792 stops" / "~2 µs each"
-  lands on "each" (v4 waited a full dwell after the "grid.sync" tag, so
+- Reworded 2026-12-09 (flow pass): the gate is named ("where all the
+  blocks wait for each other"). The carried caption "65,792 stops" /
+  "~2 µs each" lands on the "each" of "each time" (v4 waited a full dwell after the "grid.sync" tag, so
   it came 1.4 s after the line). The tag stays while the gate is up and
   leaves with it as the race ends.
 
 ## beat r06_diagonals
 
 ```text
-So pass fewer gates: step diagonally too. On a square, half the rings, half the gates.
+So pass fewer gates: let the fill step diagonally too. On a square, that halves the rings, and the gates with them.
 ```
 
-- Text unchanged. Like for like, the CPU steps diagonally too from here:
+- Reworded 2026-12-09 (flow pass): "half the rings, half the gates"
+  became "that halves the rings, and the gates with them"; the payoff
+  still lands on the second "gates". Like for like, the CPU steps
+  diagonally too from here:
   the 8-neighbour BFS with its depth map (ch03 keeps one), 1,126 ms,
   against 101 ms.
 - Caption "11×" / "CPU: 8 neighbours too". Scoreboard row 2: "one huge
@@ -279,10 +314,12 @@ So pass fewer gates: step diagonally too. On a square, half the rings, half the 
 ## beat r07_real_frame
 
 ```text
-Size is won. Now count: twenty-five hundred blobs in the big frame, one launch each. Slower than the CPU: we built for size, not count.
+Size is won. Now count. The big frame holds twenty-five hundred blobs, and each one needs its own launch. That is slower than the CPU: we built for size, not for count.
 ```
 
-- Text unchanged. The estimate is re-made in this session with v4's
+- Reworded 2026-12-09 (flow pass): the floor now pulls back up to "The
+  big frame", and the blob count lands on "blobs". The estimate is
+  re-made in this session with v4's
   method, at 8 neighbours: ~1,462 ms, against the labels-only CPU's 202
   ms (its label map reset before the clock, as act 2's loops reset
   theirs): the CPU by 7.2×. v4's host clock on the same calls reads 1,919
@@ -297,7 +334,7 @@ Size is won. Now count: twenty-five hundred blobs in the big frame, one launch e
 ## beat r08_tags
 
 ```text
-So tag each queue entry with its blob: one spare bit of the entry's word, in global memory. Each new pixel inherits the tag, and the tag picks its colour: its label. One bit tells two blobs apart: two per launch, faster. But still slower than the CPU: only two seeds, each handed in.
+So tag every queue entry with its blob, in one spare bit of the entry's word in global memory. Each new pixel inherits the tag, and the tag picks its colour: its label. One bit tells two blobs apart, so one launch fills two blobs, and that is faster. But it is still slower than the CPU: only two seeds a launch, each one handed in.
 ```
 
 - Changed: "two per launch, about CPU speed. But only two seeds, each
@@ -315,7 +352,7 @@ So tag each queue entry with its blob: one spare bit of the entry's word, in glo
 ## beat r09_seeds
 
 ```text
-So the GPU finds its own seeds: every blob in one fill launch, about fifty milliseconds. Faster than the CPU. But over budget: every red pixel still rides the queue.
+So let the GPU find its own seeds, and fill every blob in one launch: about fifty milliseconds. Now it is faster than the CPU. But it is still over budget, because every red pixel still rides the queue.
 ```
 
 - Changed: "fifty-one" (v4) becomes "about fifty" (53.9 ms at full
@@ -333,7 +370,7 @@ So the GPU finds its own seeds: every blob in one fill launch, about fifty milli
 ## beat r10_tiles
 
 ```text
-So the queue carries tiles, not pixels: squares of thirty-two by thirty-two. One warp, thirty-two threads that run in step, takes a tile. Each thread holds one row, one bit per pixel. The row sits in registers: the thread's own memory, closer than shared memory. Fill along every row at once, step diagonally, fill along the columns, and repeat until nothing changes.
+So the queue carries tiles instead of pixels: squares of thirty-two by thirty-two. One tile goes to one warp: thirty-two threads that run in step. Each thread holds one row of the tile, one bit per pixel, in its registers: the thread's own memory, closer even than shared memory. Together they fill along every row at once, step diagonally, fill along the columns, and repeat until nothing changes.
 ```
 
 - New. Defines warp ("thirty-two threads that run in step") and
@@ -361,7 +398,7 @@ So the queue carries tiles, not pixels: squares of thirty-two by thirty-two. One
 ## beat r11_rounds
 
 ```text
-Only the tile's border bits go out, into the tiles around it, and those join the next round's queue. One gate per round, not two per ring. On the giant square, four thousand rings become a hundred twenty-seven rounds: from a hundred milliseconds to three. But that's one blob, from one seed.
+Only the tile's border bits leave it, into the tiles around it, and those tiles join the next round's queue. That is one gate per round, not two per ring. On the giant square, four thousand rings become a hundred twenty-seven rounds, and a hundred milliseconds become three. But that is still one blob, from one seed.
 ```
 
 - New. "The tile's" and "the tiles around it" name what "its" and
@@ -391,7 +428,7 @@ Only the tile's border bits go out, into the tiles around it, and those join the
 ## beat r12_pieces
 
 ```text
-So first, every tile finds the blob pieces inside it, in registers, all at once. Some pieces are seeds: each seed sends a wave from piece to piece, one round at a time. Where two waves meet, the meeting is noted, and at the end each blob keeps its smallest label.
+So first, every tile finds the pieces of blobs inside it, in its registers, all tiles at once. Some pieces are seeds, and each seed sends a wave from piece to piece, one round at a time. Where two waves meet, the meeting is noted, and at the end each blob keeps its smallest label.
 ```
 
 - New (text unchanged from the evening draft). A real 384 px piece of
@@ -414,7 +451,7 @@ So first, every tile finds the blob pieces inside it, in registers, all at once.
 ## beat r13_frame
 
 ```text
-On the big frame: over eleven thousand seeds, six rounds, every blob counted. Two point two milliseconds, once the frame is on the card: inside the budget.
+On the big frame, that is over eleven thousand seeds, six rounds, and every blob counted: two point two milliseconds, once the frame is on the card. Inside the budget.
 ```
 
 - New (text unchanged from the evening draft); it holds: 2.21 ms,
@@ -442,7 +479,7 @@ On the big frame: over eleven thousand seeds, six rounds, every blob counted. Tw
 ## beat r14_reveal
 
 ```text
-One huge blob, or many at once: the GPU. And one small blob? In kernel time, the GPU now; with the copy to the card, still the CPU. Every drone, every frame.
+So, one huge blob, or many at once: the GPU. And one small blob? In kernel time, the GPU now; with the copy to the card, still the CPU. Every drone, in every frame.
 ```
 
 - New text; it says both sides of the small blob (decision 3). "with the

@@ -45,7 +45,7 @@ class Cpu(ChainScene):
         self.machine_to(cpu, frames=9)
 
         # one worker walks the drone in queue order: slow for the first cells, then faster
-        t0, t1 = self.cue("paint"), self.cue("while")
+        t0, t1 = self.cue("paint"), self.cue("Meanwhile")
 
         def key(p: float) -> int:
             return min(total, int(np.ceil(total * p ** 1.6)))

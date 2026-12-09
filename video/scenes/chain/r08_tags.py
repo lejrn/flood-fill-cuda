@@ -257,7 +257,7 @@ class Tags(ChainScene):
             self.play(FadeOut(p), *land, run_time=fr(2))
 
         # "Each new pixel": the lane paints its pixel palette[tag] (3 B, RGB)
-        store(mc.ELEM_BYTES["image"], tag, pix.get_center(), self.cue("each", 2), 6, [pix.animate.set_fill(tag)])
+        store(mc.ELEM_BYTES["image"], tag, pix.get_center(), self.cue("Each"), 6, [pix.animate.set_fill(tag)])
         # "inherits": it claims a red neighbour, the next pixel in memory: its visited cell flips 0 -> 1
         claim = vis.cells[FOLLOW_PX + 1]
         store(mc.ELEM_BYTES["visited"], INK, claim.get_center(), self.cue("inherits"), 6,
@@ -295,7 +295,7 @@ class Tags(ChainScene):
 
         # "One bit tells two blobs apart": the tag cell flips between its two
         # values, blue and green, and ends blue; then the panel folds back
-        t_two = self.cue("two", after=self.cue("apart"))
+        t_two = self.cue("one", after=self.cue("apart"))      # "one launch fills two blobs"
         t_fold = max(t_two - fr(8), self.elapsed() + 1.0)
         t_one = max(self.cue("one", 2), self.elapsed())
 
@@ -309,7 +309,7 @@ class Tags(ChainScene):
         self.until(t_fold)
         self.play(FadeOut(panel, target_position=home, scale=0.08), run_time=fr(8))
 
-        # "two per launch": both blobs fill at once from their seeds, 8 ways,
+        # "one launch fills two blobs": both blobs fill at once from their seeds, 8 ways,
         # each in its own colour, in the rings of the bigger one; the fill
         # ends as "faster" ends
         def render(i: int):

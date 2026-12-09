@@ -78,6 +78,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import sys
 from dataclasses import dataclass
 from functools import lru_cache
@@ -101,7 +102,8 @@ C9_FRAME = C9 / "ch09_20261017T233237Z.json"       # every core on the 81 Mpx fr
 C9_CAMERAS = C9 / "ch09_20261208T175349Z.json"     # every core on 80 cameras of 1080p in one frame
 VIDEO = Path(__file__).resolve().parents[2]
 CAMERA_WALL = VIDEO / "assets" / "cameras_wall" / "meta.json"
-CITY = VIDEO / "assets" / "city_map" / "meta.json"                  # the intro's made-up city and its lookouts
+CITY_DIR = os.environ.get("CITY_MAP", "city_map_osm")              # as scenes/chain/site.py reads it
+CITY = VIDEO / "assets" / CITY_DIR / "meta.json"                    # the intro's city (Indianapolis) and its lookouts
 TILES = VIDEO / "assets" / "tiles"
 TL = TILES / "ch07_tiles_20261017T160022Z.json"
 WV = TILES / "ch08_waves_20261017T160051Z.json"
@@ -721,7 +723,7 @@ def load() -> dict[str, Num]:
         and wall.get("files") == [x["file"] for x in inp["frames"]] and wall.get("cols") == inp["cols"],
         f"{CAMERA_WALL.name}: the wall's 80 masks are the session's, in its order (make_camera_wall.py)")
     city = _load(CITY) if CITY.exists() else {"lookouts": []}
-    f = "city_map/meta.json"
+    f = f"{CITY_DIR}/meta.json"
     put("city_points", city.get("points", 0), f + ":points")
     put("city_cameras", sum(q["cameras"] for q in city["lookouts"]), f + ":lookouts[].cameras, summed")
     put("city_gap_km", city.get("least_gap_km", 0.0), f + ":least_gap_km (straight line, any two lookouts)")
@@ -729,6 +731,11 @@ def load() -> dict[str, Num]:
     put("city_heads_ok", all(len(q["bearings"]) == q["cameras"] for q in city["lookouts"]) and bool(city["lookouts"]),
         f + ": a bearing for every camera")
     put("city_made_up", city.get("made_up", False), f + ":made_up")
+    note = city.get("note", "")
+    put("city_note_ok", note.startswith("an illustration") and (
+        "made up" in note if city.get("made_up") else "© OpenStreetMap contributors" in note
+        and city.get("credit") == "© OpenStreetMap contributors"),
+        f + ":note (shown under the site's caption): an illustration, and a real map's credit")
     return n
 
 
@@ -1003,7 +1010,8 @@ def facts() -> list[tuple[str, bool]]:
          "each 1080 x 1920)",
          n["cam_n"] == 80 == n["city_cameras"] and (n["cam_w"], n["cam_h"]) == (1080, 1920)
          and n["cam_cols"] == 10 and n["cam_ok"] == 1),
-        ("i1 the city is made up, and the caption says so", n["city_made_up"] == 1),
+        ("i1 the network is an illustration and the caption says so; the real map carries its credit there "
+         "(Map data © OpenStreetMap contributors)", n["city_note_ok"] == 1),
         ("i1 every thirty-three milliseconds, eighty frames arrive together: a hundred sixty-six megapixels "
          "(caption '80 x 1080p = 166 Mpx')",
          round(d["budget_ms"]) == 33 and round(n["cam_px"] / 1e6) == 166

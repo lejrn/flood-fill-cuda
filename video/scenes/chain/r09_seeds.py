@@ -192,7 +192,7 @@ class Seeds(ChainScene):
         # launch, after it lands
         plain = replace(self.machine.spec, tag_tokens=())
         core = mc.build(replace(plain, cpu="lit"), pl, z0=Z_MACHINE).parts["pcore"]
-        t_finds = self.cue("finds")
+        t_finds = self.cue("find")
         self.until(t_finds)
         pulses, lands = self.launch_stream(t_finds + fr(4), travel=fr(5), gap=fr(3), burst=fr(3))
         self.floor_blend(self.toy(label_colors(t["two"], t["two_lab"])), self.toy(red), frames=6)

@@ -162,8 +162,7 @@ class RealFrame(ChainScene):
 
         # "Now count": the old caption, tag and inset go, the COUNT tag and the
         # one-line inset come in (on "Now", so COUNT is up as "count" is said),
-        # and the floor pulls back to the real frame while "twenty-five hundred
-        # blobs in the big frame" is said
+        # and the floor pulls back to the real frame up to "The big frame"
         t_now, t_l = self.cue("Now"), self.cue("launch")
         self.until(t_now)
         t_frame = min(self.cue("frame", end=True), t_l - fr(2))

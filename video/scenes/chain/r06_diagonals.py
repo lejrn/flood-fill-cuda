@@ -204,7 +204,7 @@ class Diagonals(ChainScene):
         # rings. It comes in DWELL plus its fade before "half the gates", so
         # the payoff can land on "gates" (said there, it would push the
         # payoff past the voice by MIN_DWELL)
-        t_pay = self.cue("gates", after=self.cue("half", n=2))
+        t_pay = self.cue("gates", 2)
         t_rings = min(self.cue("On"), max(self.elapsed(), t_pay - DWELL - fr(5)))
         self.say(f"{int(n['big_rings4']):,} → {int(n['big_rings8']):,} rings", at=t_rings)
 
