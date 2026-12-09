@@ -1060,7 +1060,11 @@ uv run build/assemble.py --cut chain --look iso --layout vertical --voice adam \
   render again with `--voice kokoro_paced`.
 - The project page carries this cut since 2026-12-07
   (`project-page/tools/make_explainer.sh` and `make_captions.py` read
-  it and `out/adam_chain`). The takes come from ElevenLabs' free plan,
+  it and `out/adam_chain`). Since 2026-12-09 the page's
+  `explainer.mp4` is not in git: after `make_explainer.sh` run
+  `project-page/tools/upload_explainer.sh` (the release `page-assets`),
+  then commit the new `explainer.mp4.sha256` (`project-page/README.md`,
+  Publish). The takes come from ElevenLabs' free plan,
   which gives no commercial license and asks for a credit to
   elevenlabs.io: the page has that line under the video, and
   `project-page/THIRD_PARTY_NOTICES.md` a "Narration" section.

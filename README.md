@@ -470,5 +470,5 @@ Two parts are not:
   [project-page/THIRD_PARTY_NOTICES.md](project-page/THIRD_PARTY_NOTICES.md).
 - The video opens and closes on drone-show footage by a third party.
   The page's copy of the video
-  (`project-page/static/videos/explainer.mp4`) carries it, and neither
-  license covers it.
+  (`project-page/static/videos/explainer.mp4`, a release asset, not a
+  file in git) carries it, and neither license covers it.

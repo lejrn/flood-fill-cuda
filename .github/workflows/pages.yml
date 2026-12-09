@@ -28,6 +28,18 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      # The explainer video is not in git (it is about 12 MB a version). It
+      # is the asset of the release "page-assets"; the tracked checksum
+      # says which upload this commit expects, so a push without its
+      # upload fails here and the live page stays as it was.
+      - name: Fetch the explainer video
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download page-assets --repo "$GITHUB_REPOSITORY" \
+              --pattern explainer.mp4 --dir project-page/static/videos
+          cd project-page/static/videos
+          sha256sum -c explainer.mp4.sha256
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

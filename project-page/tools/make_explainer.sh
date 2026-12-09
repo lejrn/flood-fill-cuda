@@ -16,7 +16,11 @@
 #
 # Outputs:
 #   project-page/static/videos/explainer.mp4         1280x720 H.264 + AAC 64k mono
+#   project-page/static/videos/explainer.mp4.sha256  its checksum (tracked)
 #   project-page/static/images/explainer_poster.webp 1280x720, quality 85
+#
+# explainer.mp4 itself is gitignored: it is a release asset. After this
+# script, run upload_explainer.sh, then commit the checksum (see there).
 #
 # The whole cut goes on the page, from its first frame. It opens and closes
 # on drone-show footage by a third party.
@@ -88,7 +92,10 @@ echo "writing $OUT_POSTER (source frame $POSTER_FRAME)"
     -c:v libwebp -quality 85 -compression_level 6 \
     "$OUT_POSTER"
 
-# 3. Report what was written.
+# 3. The checksum the Pages deploy checks its download against.
+(cd "$(dirname "$OUT_VIDEO")" && sha256sum "$(basename "$OUT_VIDEO")" > "$(basename "$OUT_VIDEO").sha256")
+
+# 4. Report what was written.
 "$PYTHON" - "$OUT_VIDEO" "$OUT_POSTER" <<'EOF'
 import os
 import sys

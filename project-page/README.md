@@ -36,6 +36,15 @@ workflow). The repo's Settings, Pages, Source is set to "GitHub Actions".
 GitHub Pages can publish a branch only from the repo root or `/docs`,
 which is why a workflow uploads this folder instead.
 
+One file of the page is not in git: `static/videos/explainer.mp4`. Each
+cut of it is about 12 MB, and by 2026-12 nine versions of it were two
+thirds of the repository, so the history was rewritten without them. The
+file is the asset of the GitHub release `page-assets`; the workflow
+downloads it before the deploy and checks it against the tracked
+`static/videos/explainer.mp4.sha256`. A fresh clone has no explainer
+until you download it (`gh release download page-assets --pattern
+explainer.mp4 --dir project-page/static/videos`) or build it.
+
 On a custom domain or a user site the relative `../` links stay as they
 are and lead nowhere, so point them at github.com by hand there.
 
@@ -91,6 +100,7 @@ FFMPEG=video/.venv/bin/ffmpeg .venv/bin/python project-page/tools/make_race.py
 FFMPEG=video/.venv/bin/ffmpeg .venv/bin/python project-page/tools/make_tile_clips.py
 FFMPEG=video/.venv/bin/ffmpeg PYTHON=.venv/bin/python bash project-page/tools/make_explainer.sh
 FFMPEG=video/.venv/bin/ffmpeg .venv/bin/python project-page/tools/make_captions.py
+bash project-page/tools/upload_explainer.sh        # the new explainer.mp4 to the release; then commit and push
 ```
 
 `video/out` is gitignored. Only the explainer and its captions need a

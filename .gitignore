@@ -34,3 +34,8 @@ images/input/*
 src/flood_fill_cuda/results/service/
 
 __pycache__/
+
+# The project page's explainer video is a release asset, not a git file:
+# every new cut added about 12 MB to the history for good. The Pages
+# workflow downloads it; explainer.mp4.sha256 (tracked) says which one.
+project-page/static/videos/explainer.mp4
