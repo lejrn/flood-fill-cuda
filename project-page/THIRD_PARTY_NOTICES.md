@@ -63,6 +63,15 @@ this attribution and gives no commercial license for the audio. The
 narration is not covered by this page's CC BY-SA 4.0 license or by the
 repository's MIT license.
 
+## Map data
+
+The city map in the opening of `static/videos/explainer.mp4`
+(Indianapolis, with a made-up ring of lookout points drawn over it)
+is drawn from OpenStreetMap data, © OpenStreetMap contributors,
+available under the
+[Open Database License](https://www.openstreetmap.org/copyright). The
+credit is also shown in the video, under the map.
+
 ## Video footage
 
 `static/videos/explainer.mp4` opens and closes on footage of a drone

@@ -65,9 +65,10 @@ SHOWS = {
     "i0_problem": "Footage of a drone light show, then its filter output beside it: white blobs on "
                   "black. A stopwatch shows the frame budget, 33 ms.",
     "i1_compare": "A card for the drone frames: the CPU's bar at 0.679 ms, far inside the budget, and "
-                  "a question mark for the GPU. Then a map of a made-up city: 26 lookout points on its "
-                  "border, about 3 km apart, with two to four cameras each, 80 in all, sending their "
-                  "frames to one server (an illustration: no such network was filmed). Their frames "
+                  "a question mark for the GPU. Then a map of Indianapolis: 26 lookout points around "
+                  "it, about 3 km apart, with two to four cameras each, 80 in all, sending their "
+                  "frames to one server (an illustration: no such network exists; map data © "
+                  "OpenStreetMap contributors). Their frames "
                   "fill a wall of 80: 166 megapixels, the frame that was measured. A bar for 16 CPU "
                   "threads runs past the 33 ms line to 38.7 ms; more rounds of frames pile up behind "
                   "the wall, and a line reads: at most 25 frames a second, not 30. Then a card for the "

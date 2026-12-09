@@ -81,273 +81,329 @@ Freeze.
 Zoom into one drone until its pixels show.
 
 21
-00:01:12.867 --> 00:01:17.627
-On the CPU: paint a pixel, queue its red neighbours, repeat.
+00:01:12.767 --> 00:01:18.217
+The CPU fills it like this: paint a pixel, queue its red neighbours, repeat.
 
 22
-00:01:18.507 --> 00:01:24.377
-One pixel per step, on one core, while twenty-four GPU SMs sit idle.
+00:01:19.097 --> 00:01:22.377
+One pixel per step, on one core.
 
 23
-00:01:25.267 --> 00:01:29.537
-So move it onto one SM, its queue in the SM's shared memory:
+00:01:22.717 --> 00:01:28.247
+Meanwhile the GPU's twenty-four processing units, called SMs, sit idle.
 
 24
-00:01:29.847 --> 00:01:32.597
-two hundred fifty-six workers, called threads,
+00:01:29.133 --> 00:01:32.403
+So move the work onto one SM.
 
 25
-00:01:32.617 --> 00:01:36.617
-in one block, paint a whole ring at once.
+00:01:33.283 --> 00:01:36.663
+Its queue lives in the SM's own shared memory,
 
 26
-00:01:36.637 --> 00:01:41.477
-But on one small blob, the CPU still wins.
+00:01:36.683 --> 00:01:38.697
+and two hundred fifty-six workers,
 
 27
-00:01:41.767 --> 00:01:44.437
-So: size first.
+00:01:38.717 --> 00:01:44.083
+called threads, form one block that paints a whole ring at once.
 
 28
-00:01:45.800 --> 00:01:49.380
-On one giant blob, that queue overflows:
+00:01:44.103 --> 00:01:48.733
+But on one small blob, the CPU still wins.
 
 29
-00:01:49.690 --> 00:01:53.110
-a block gets only forty-eight kilobytes of shared memory,
+00:01:49.123 --> 00:01:51.793
+So: size first.
 
 30
-00:01:53.130 --> 00:01:56.320
-and this queue needs over a hundred.
+00:01:53.133 --> 00:01:56.693
+Make the blob giant, and that queue overflows:
 
 31
-00:01:56.340 --> 00:02:01.220
-So the overflow spills to global memory: the card's eight gigabytes.
+00:01:57.003 --> 00:02:00.443
+a block gets only forty-eight kilobytes of shared memory,
 
 32
-00:02:02.133 --> 00:02:05.443
-Now one block is a little faster than the CPU.
+00:02:00.463 --> 00:02:03.543
+and this queue needs over a hundred.
 
 33
-00:02:06.313 --> 00:02:08.553
-But that's one SM of twenty-four.
+00:02:03.563 --> 00:02:08.423
+So the overflow spills into global memory: the card's eight gigabytes.
 
 34
-00:02:09.500 --> 00:02:12.540
-So add a second block on a second SM.
+00:02:09.433 --> 00:02:12.433
+Now one block is a little faster than the CPU.
 
 35
-00:02:13.410 --> 00:02:18.600
-Squeezed onto one SM, two blocks ran one point seven times slower.
+00:02:13.303 --> 00:02:16.313
+But it is using only one SM out of twenty-four.
 
 36
-00:02:19.470 --> 00:02:22.980
-But shared memory is private to its block.
+00:02:17.267 --> 00:02:20.317
+So add a second block, on a second SM:
 
 37
-00:02:23.000 --> 00:02:26.060
-So the whole queue moves to global memory:
+00:02:20.637 --> 00:02:25.837
+squeezed onto one SM, two blocks ran one point seven times slower.
 
 38
-00:02:26.080 --> 00:02:29.500
-every new pixel's address is written there.
+00:02:26.597 --> 00:02:29.017
+But shared memory is private to its block,
 
 39
-00:02:29.620 --> 00:02:33.520
-On big blobs, measured, that's no slower.
+00:02:29.037 --> 00:02:31.697
+so two blocks cannot share a queue there.
 
 40
-00:02:33.540 --> 00:02:36.410
-Two blocks are twice as fast.
+00:02:32.337 --> 00:02:34.427
+The whole queue moves to global memory,
 
 41
-00:02:36.470 --> 00:02:39.160
-But twenty-two SMs stay dark.
+00:02:34.447 --> 00:02:37.647
+where every new pixel's address is written.
 
 42
-00:02:40.067 --> 00:02:45.487
-So use every SM: forty-eight blocks, two on each.
+00:02:37.667 --> 00:02:41.757
+On big blobs, we measured, that is no slower.
 
 43
-00:02:45.507 --> 00:02:48.577
-Eight and a half times the CPU.
+00:02:42.037 --> 00:02:45.907
+Now two blocks are twice as fast as one.
 
 44
-00:02:48.597 --> 00:02:50.807
-Each colour is one block:
+00:02:46.107 --> 00:02:49.187
+But twenty-two SMs still stay dark.
 
 45
-00:02:50.847 --> 00:02:57.127
-they share one queue, so their pixels mix, and small rings keep only a few busy.
+00:02:50.100 --> 00:02:55.870
+So use every SM: forty-eight blocks, two on each.
 
 46
-00:02:57.147 --> 00:03:01.117
-We also tried other threads per block and block counts:
+00:02:55.920 --> 00:02:59.950
+That is eight and a half times faster than the CPU.
 
 47
-00:03:01.177 --> 00:03:04.967
-on a smaller square, the best gained fifteen percent.
+00:02:59.970 --> 00:03:02.680
+Each colour here is one block.
 
 48
-00:03:05.537 --> 00:03:08.667
-We kept forty-eight by two hundred fifty-six.
+00:03:02.910 --> 00:03:05.900
+They share one queue, so their pixels mix,
 
 49
-00:03:09.567 --> 00:03:13.397
-But on a thin snake, forty-eight blocks lose to one.
+00:03:05.980 --> 00:03:09.680
+and a small ring keeps only a few of them busy.
 
 50
-00:03:14.267 --> 00:03:15.267
-Why?
+00:03:09.700 --> 00:03:13.710
+We also tried other block counts and other threads per block:
 
 51
-00:03:15.817 --> 00:03:20.517
-Every ring, the chip stops twice at a gate, two microseconds each.
+00:03:13.880 --> 00:03:17.420
+on a smaller square, the best gained fifteen percent.
 
 52
-00:03:21.433 --> 00:03:25.433
-So pass fewer gates: step diagonally too.
+00:03:18.080 --> 00:03:21.260
+We kept forty-eight blocks of two hundred fifty-six.
 
 53
-00:03:25.863 --> 00:03:29.053
-On a square, half the rings, half the gates.
+00:03:22.167 --> 00:03:25.707
+But on a thin snake, forty-eight blocks lose to one.
 
 54
-00:03:30.400 --> 00:03:31.740
-Size is won.
+00:03:26.577 --> 00:03:27.577
+Why?
 
 55
-00:03:32.620 --> 00:03:38.460
-Now count: twenty-five hundred blobs in the big frame, one launch each.
+00:03:27.857 --> 00:03:31.297
+After every ring the whole chip stops twice at a gate,
 
 56
-00:03:38.570 --> 00:03:42.720
-Slower than the CPU: we built for size, not count.
+00:03:31.317 --> 00:03:33.527
+where all the blocks wait for each other:
 
 57
-00:03:43.633 --> 00:03:46.273
-So tag each queue entry with its blob:
+00:03:33.687 --> 00:03:35.787
+two microseconds each time.
 
 58
-00:03:46.583 --> 00:03:49.813
-one spare bit of the entry's word, in global memory.
+00:03:36.700 --> 00:03:41.150
+So pass fewer gates: let the fill step diagonally too.
 
 59
-00:03:50.693 --> 00:03:56.753
-Each new pixel inherits the tag, and the tag picks its colour: its label.
+00:03:42.030 --> 00:03:45.480
+On a square, that halves the rings, and the gates with them.
 
 60
-00:03:56.773 --> 00:04:02.273
-One bit tells two blobs apart: two per launch, faster.
+00:03:46.833 --> 00:03:48.403
+Size is won.
 
 61
-00:04:02.293 --> 00:04:07.753
-But still slower than the CPU: only two seeds, each handed in.
+00:03:49.283 --> 00:03:50.313
+Now count.
 
 62
-00:04:08.667 --> 00:04:11.467
-So the GPU finds its own seeds:
+00:03:50.753 --> 00:03:53.743
+The big frame holds twenty-five hundred blobs,
 
 63
-00:04:11.777 --> 00:04:15.747
-every blob in one fill launch, about fifty milliseconds.
+00:03:53.763 --> 00:03:56.183
+and each one needs its own launch.
 
 64
-00:04:16.627 --> 00:04:18.987
-Faster than the CPU.
+00:03:56.683 --> 00:04:01.443
+That is slower than the CPU: we built for size, not for count.
 
 65
-00:04:19.037 --> 00:04:23.527
-But over budget: every red pixel still rides the queue.
+00:04:02.333 --> 00:04:05.246
+So tag every queue entry with its blob,
 
 66
-00:04:24.433 --> 00:04:30.283
-So the queue carries tiles, not pixels: squares of thirty-two by thirty-two.
+00:04:05.266 --> 00:04:09.113
+in one spare bit of the entry's word in global memory.
 
 67
-00:04:31.153 --> 00:04:35.963
-One warp, thirty-two threads that run in step, takes a tile.
+00:04:09.993 --> 00:04:16.203
+Each new pixel inherits the tag, and the tag picks its colour: its label.
 
 68
-00:04:35.983 --> 00:04:40.533
-Each thread holds one row, one bit per pixel.
+00:04:16.223 --> 00:04:18.323
+One bit tells two blobs apart,
 
 69
-00:04:40.803 --> 00:04:46.913
-The row sits in registers: the thread's own memory, closer than shared memory.
+00:04:18.343 --> 00:04:22.803
+so one launch fills two blobs, and that is faster.
 
 70
-00:04:46.933 --> 00:04:50.363
-Fill along every row at once, step diagonally,
+00:04:22.993 --> 00:04:25.653
+But it is still slower than the CPU:
 
 71
-00:04:50.383 --> 00:04:54.463
-fill along the columns, and repeat until nothing changes.
+00:04:25.673 --> 00:04:28.933
+only two seeds a launch, each one handed in.
 
 72
-00:04:55.600 --> 00:04:59.590
-Only the tile's border bits go out, into the tiles around it,
+00:04:29.833 --> 00:04:34.973
+So let the GPU find its own seeds, and fill every blob in one launch:
 
 73
-00:04:59.740 --> 00:05:02.010
-and those join the next round's queue.
+00:04:35.283 --> 00:04:37.753
+about fifty milliseconds.
 
 74
-00:05:02.890 --> 00:05:06.780
-One gate per round, not two per ring.
+00:04:37.773 --> 00:04:40.283
+Now it is faster than the CPU.
 
 75
-00:05:06.800 --> 00:05:12.180
-On the giant square, four thousand rings become a hundred twenty-seven rounds:
+00:04:40.873 --> 00:04:45.913
+But it is still over budget, because every red pixel still rides the queue.
 
 76
-00:05:12.200 --> 00:05:14.920
-from a hundred milliseconds to three.
+00:04:46.800 --> 00:04:49.820
+So the queue carries tiles instead of pixels:
 
 77
-00:05:15.350 --> 00:05:18.220
-But that's one blob, from one seed.
+00:04:50.130 --> 00:04:52.620
+squares of thirty-two by thirty-two.
 
 78
-00:05:19.567 --> 00:05:25.417
-So first, every tile finds the blob pieces inside it, in registers, all at once.
+00:04:53.490 --> 00:04:59.290
+One tile goes to one warp: thirty-two threads that run in step.
 
 79
-00:05:26.257 --> 00:05:28.087
-Some pieces are seeds:
+00:04:59.310 --> 00:05:04.910
+Each thread holds one row of the tile, one bit per pixel, in its registers:
 
 80
-00:05:28.267 --> 00:05:32.837
-each seed sends a wave from piece to piece, one round at a time.
+00:05:05.030 --> 00:05:09.390
+the thread's own memory, closer even than shared memory.
 
 81
-00:05:33.327 --> 00:05:36.017
-Where two waves meet, the meeting is noted,
+00:05:09.410 --> 00:05:13.790
+Together they fill along every row at once, step diagonally,
 
 82
-00:05:36.317 --> 00:05:39.657
-and at the end each blob keeps its smallest label.
+00:05:13.810 --> 00:05:17.640
+fill along the columns, and repeat until nothing changes.
 
 83
-00:05:40.667 --> 00:05:47.517
-On the big frame: over eleven thousand seeds, six rounds, every blob counted.
+00:05:18.800 --> 00:05:22.660
+Only the tile's border bits leave it, into the tiles around it,
 
 84
-00:05:47.737 --> 00:05:52.707
-Two point two milliseconds, once the frame is on the card: inside the budget.
+00:05:22.720 --> 00:05:25.440
+and those tiles join the next round's queue.
 
 85
-00:05:54.667 --> 00:05:59.757
-One huge blob, or many at once: the GPU.
+00:05:26.310 --> 00:05:30.630
+That is one gate per round, not two per ring.
 
 86
-00:06:00.027 --> 00:06:02.347
-And one small blob?
+00:05:30.650 --> 00:05:35.440
+On the giant square, four thousand rings become a hundred twenty-seven rounds,
 
 87
-00:06:02.497 --> 00:06:09.387
-In kernel time, the GPU now; with the copy to the card, still the CPU.
+00:05:35.460 --> 00:05:38.240
+and a hundred milliseconds become three.
 
 88
-00:06:09.667 --> 00:06:12.167
-Every drone, every frame.
+00:05:38.830 --> 00:05:42.070
+But that is still one blob, from one seed.
+
+89
+00:05:43.433 --> 00:05:47.393
+So first, every tile finds the pieces of blobs inside it,
+
+90
+00:05:47.413 --> 00:05:50.163
+in its registers, all tiles at once.
+
+91
+00:05:51.013 --> 00:05:52.693
+Some pieces are seeds,
+
+92
+00:05:52.713 --> 00:05:57.833
+and each seed sends a wave from piece to piece, one round at a time.
+
+93
+00:05:58.283 --> 00:06:00.943
+Where two waves meet, the meeting is noted,
+
+94
+00:06:00.963 --> 00:06:04.323
+and at the end each blob keeps its smallest label.
+
+95
+00:06:05.233 --> 00:06:08.843
+On the big frame, that is over eleven thousand seeds,
+
+96
+00:06:08.863 --> 00:06:11.883
+six rounds, and every blob counted:
+
+97
+00:06:12.193 --> 00:06:16.473
+two point two milliseconds, once the frame is on the card.
+
+98
+00:06:16.523 --> 00:06:17.893
+Inside the budget.
+
+99
+00:06:19.833 --> 00:06:25.053
+So, one huge blob, or many at once: the GPU.
+
+100
+00:06:25.313 --> 00:06:27.913
+And one small blob?
+
+101
+00:06:27.933 --> 00:06:34.523
+In kernel time, the GPU now; with the copy to the card, still the CPU.
+
+102
+00:06:34.773 --> 00:06:37.213
+Every drone, in every frame.
