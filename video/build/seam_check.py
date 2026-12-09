@@ -37,7 +37,7 @@ from assemble import CUTS, LOOKS, clip_list, duration, newest_render  # noqa: E4
 VIDEO = Path(__file__).resolve().parents[1]
 MEAN_MAX, FRAC_MAX, LEVELS = 1.5, 0.0005, 16
 BOX = 4
-FADES_OUT = {"s_intro", "s09_outro", "chain/r14_reveal", "short/end"}     # these clips end on a fade, so their tails jump
+FADES_OUT = {"s_intro", "s09_outro", "chain/r14_reveal"}     # these clips end on a fade, so their tails jump
 
 
 def frames_at_edges(path: Path, n_tail: int = 1) -> tuple:
@@ -96,7 +96,7 @@ def main() -> int:
     ap.add_argument("--look", choices=LOOKS, default="flat")
     args = ap.parse_args()
 
-    sub = "seams" if args.cut == "panes" else f"seams_{args.cut}_{args.look}_{args.layout}"
+    sub = "seams" if args.cut == "panes" else f"seams_chain_{args.look}_{args.layout}"
     if os.environ.get("VIDEO_RENDERER") == "gl":       # assemble.py --renderer gl
         sub += "_gl"
     out = VIDEO / "media" / "review" / sub

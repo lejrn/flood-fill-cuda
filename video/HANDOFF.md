@@ -1,13 +1,11 @@
 # The flood-fill-cuda explainer video: summary and handoff
 
 Status on 2026-10-18 (section 12, GPU rendering: 2026-11-25; section
-13, the Adam narration: 2026-12-07; section 14, the short cut:
-2026-12-09). On
-`main` (merged from `video-v5`), folder `video/`, version 0.16.0. Three
+13, the Adam narration: 2026-12-07). On
+`main` (merged from `video-v5`), folder `video/`, version 0.15.0. Two
 cuts of the same story: the three-pane
-cut (sections 1-10, four files below), the chain cut (section 11, a
-"But... So" chain in three acts, size, count, then tiles, 2.5D) and
-the short cut (section 14, the chain in 1:47).
+cut (sections 1-10, four files below) and the chain cut (section 11, a
+"But... So" chain in three acts, size, count, then tiles, 2.5D).
 `out/` and `media/` are gitignored; only sources are tracked.
 
 | file | frame | voice | length | Triton beat |
@@ -1066,60 +1064,3 @@ uv run build/assemble.py --cut chain --look iso --layout vertical --voice adam \
   which gives no commercial license and asks for a credit to
   elevenlabs.io: the page has that line under the video, and
   `project-page/THIRD_PARTY_NOTICES.md` a "Narration" section.
-
-## 14. The short cut (2026-12-09)
-
-The user asked for a second, really shorter version beside the chain
-cut ("in addition; do not delete the last version"). The chain cut is
-untouched: its script, narration folders, clips and finals are where
-they were.
-
-The short cut is the chain cut's story in four rungs, 106.6 s (1:47):
-
-| clip | beat | chain states | plays |
-|---|---|---|---|
-| `short/hook` | `s0_hook` | - -> 2 | the intro without the city: camera, filter, count, the meter, the drone card, the 81 Mpx stopwatch to 225 ms |
-| `short/cpu` | `s1_cpu` | 2 -> 4 | r00's zoom, then r01's walk, in one clip |
-| `short/seeds` | `s2_seeds` | 4 -> 14 | a lead-in (the 48 blocks light up), then r09 |
-| `short/tiles` | `s3_tiles` | 14 -> 16 | r10, then a pull back to the frame |
-| `short/pieces` | `s4_pieces` | 16 -> 17 | r12 |
-| `short/frame` | `s5_frame` | 17 -> 18 | r13, word for word |
-| `short/end` | `s6_end` | 18 -> fade | r14's ending: the live drones, the title card |
-
-```bash
-uv run narration/tts_kokoro.py --script script_short.md --out kokoro_short
-uv run narration/pace.py --src kokoro_short --out kokoro_paced_short --script script_short.md
-uv run build/assemble.py --cut short --look iso --layout landscape --voice kokoro_paced \
-    --render --renderer gl --nvenc --check          # and --layout vertical
-```
-
-- `scenes/short/base.py` (`ShortScene`) is the whole trick. A clip
-  subclasses a chain scene and calls its `beat_anim` unchanged; the
-  chain scene asks for its cue words and `retime()` answers with the
-  times of the short narration's words. A change to a chain scene
-  reaches both cuts, so render both after one.
-- `--cut short` sets `CHAIN_CUT=short` for the scenes. Under it
-  `state.SHORT` is true: the scoreboard strip has one pill ("many
-  blobs", from the seeds clip on) and state 15's caption is r11's last
-  one ("1 blob" / "from 1 seed"), since the short cut has no r11.
-  Without the variable every chain state is as before.
-- Clips go to `media/short_iso_gl/<layout>/`, narration to
-  `out/<voice>_short/`, finals to `out/final_short_iso_gl_<layout>_<voice>.mp4`.
-- What the short cut drops: the city, shared memory and the spill, the
-  block counts, the snake and the gate, diagonal steps, a launch per
-  blob, the tags, the giant square, the finale's card. The rung "48
-  blocks, but a launch per blob" of `narration/chain_short_proposal.md`
-  went too: its pictures sit inside the size act.
-- The seeds clip has no needle until r09 gives the GPU a time on the
-  frame (53.9 ms): the needle fades in there, where the chain cut
-  slides it from r08's value.
-- r12 has floors the short sentences do not leave (six rounds 0.55 s
-  apart, the ticks before the marks fade): `pieces.py` takes each cue
-  at its word or at the floor, whichever is later.
-- Checked 2026-12-09, both layouts: 6/6 seams, snap jumps <= 0.004,
-  frames read at every beat. Phone copies:
-  `out/share/short_v1_iso_gl_{landscape,vertical}_kokoro_small.mp4`
-  (11 / 12 MB).
-- The voice is Kokoro for now. Adam (section 13) is 1,469 characters,
-  so 1,469 credits, in 9 or 10 takes; record only once the user has
-  seen the cut and approved the text.

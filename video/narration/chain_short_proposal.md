@@ -1,6 +1,10 @@
 # A short cut of the chain: proposal
 
-Status: a proposal, 2026-12-09. Nothing is voiced or built.
+Status: rejected, 2026-12-09. A 1:47 cut was built from this (seven
+clips that replayed the chain cut's scenes on a shorter narration,
+Kokoro voice, commit 1475d6e) and the user did not like it: "I did not
+like the shortened version. It can be discarded." The commit is
+reverted and its renders are deleted. The chain cut stays the video.
 
 ## Why
 
