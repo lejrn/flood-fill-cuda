@@ -288,7 +288,7 @@
     "numba": "0.65.1",
     "numpy": "2.2.6"
   },
-  "git_head": "e2752b3",
+  "git_head": "3a1d17e",
   "script_matches_head": true,
   "config": {
     "gpu_rounds_min": 9,

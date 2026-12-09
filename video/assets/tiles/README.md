@@ -23,14 +23,14 @@ from here.
 | | ch07 | ch08 |
 |---|---|---|
 | script | `src/flood_fill_cuda/chapters/ch07_gpu_1blob_tiles/benchmarks/video_tiles.py` | `src/flood_fill_cuda/chapters/ch08_gpu_nblob_tiles/benchmarks/video_waves.py` |
-| HEAD at the run (`commit` in the JSON) | `43f3c8f` | `ea2b0a4` |
-| script at that HEAD | as committed in `43f3c8f` | as committed in `83f7ad3` (`ea2b0a4` changed only `overview/`) |
+| HEAD at the run (`commit` in the JSON) | `ed8db47` | `7b37755` |
+| script at that HEAD | as committed in `ed8db47` | as committed in `c5b0528` (`7b37755` changed only `overview/`) |
 | chapter sessions it follows | `tiles_20261016T064724Z` | `dense_20261016T054922Z`, `waves_20261015T183401Z` |
 | config | default switches (one_sync, tile_paint), 8-conn, 72 x 128, instrumented | `TileWaves` defaults (dense, dindex, lattice 8, valve 16), 8-conn, instrumented |
 | input | `input_blobs.png`, md5 `47639eb37f973b5092ec2c4db86f45a4` | the same |
 
 After the runs, one field of each JSON was normalised: `device` lost
-the driver's NUL padding (commit `4246bb0` fixed the scripts). Nothing
+the driver's NUL padding (commit `570b4b4` fixed the scripts). Nothing
 else was edited.
 
 Each JSON has a `checks` dict: every check the script ran, all `true`.

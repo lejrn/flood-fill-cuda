@@ -14,7 +14,7 @@
     "numba": "0.65.1",
     "numpy": "2.2.6"
   },
-  "git_head": "eaabd3b",
+  "git_head": "5f3d677",
   "script_matches_head": true,
   "config": {
     "gpu_rounds": 9,

@@ -1,7 +1,7 @@
 {
  "what": "ch08 tile waves, act 3 floors of the chain cut (v5)",
  "script": "src/flood_fill_cuda/chapters/ch08_gpu_nblob_tiles/benchmarks/video_waves.py",
- "commit": "ea2b0a4",
+ "commit": "7b37755",
  "utc": "20261017T160051Z",
  "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
  "image": "input_blobs.png",

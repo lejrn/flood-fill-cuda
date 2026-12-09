@@ -4,7 +4,7 @@ Status: PROPOSAL for the user's approval, 2026-10-14, revised after review. Noth
 
 Base: v3 (`script_chain.md`, `chain_v3_plan.md`). The two acts stay: size, then count. Every v3 rule stays: at most three captions per beat, a caption sub of at most four words, amber only for waiting, every number from committed JSON through `numbers.py`, "~" on estimates, "kernel time" where it applies, no "chapter".
 
-The pacing request (25% more time between sentences and screen changes) is done. Commit 3f88900 set the sentence pause to 1.125 s, the colon pause to 0.56 s, BREATH to 0.75 s and MIN_DWELL to 1.75 s. Every length below is at that pace.
+The pacing request (25% more time between sentences and screen changes) is done. Commit c8373ef set the sentence pause to 1.125 s, the colon pause to 0.56 s, BREATH to 0.75 s and MIN_DWELL to 1.75 s. Every length below is at that pace.
 
 ---
 
